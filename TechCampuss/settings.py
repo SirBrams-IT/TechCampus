@@ -221,16 +221,16 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 26214400  # 25MB
 FILE_UPLOAD_PERMISSIONS = 0o644
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
 
-# 📧 Email (Resend via SMTP - Fixed Configuration)
-# 📧 Email (Resend via HTTP API - Bypasses Render SMTP Blocks)
-EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
+# 📧 Email (Brevo via HTTP API - Bypasses Render Blocks & Works Without a Custom Domain)
+EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
 
 ANYMAIL = {
-    "RESEND_API_KEY": config("RESEND_API_KEY"),
+    "BREVO_API_KEY": config("BREVO_API_KEY"), 
 }
 
-# Fixed: Using Resend's allowed onboarding domain
-DEFAULT_FROM_EMAIL = "SirBrams Support <onboarding@resend.dev>"
+# Brevo lets you use your standard Gmail to send OTPs to any student globally
+DEFAULT_FROM_EMAIL = "SirBrams Support <sirbramstechcampus1@gmail.com>"
+
 
 
 # 💳 M-Pesa Config
