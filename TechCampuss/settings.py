@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "TechApp",
     "chatbot",
     "ChatApp",
+    "anymail",
     "cloudinary",
     "cloudinary_storage",
 ]
@@ -221,14 +222,14 @@ FILE_UPLOAD_PERMISSIONS = 0o644
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
 
 # 📧 Email (Resend via SMTP - Fixed Configuration)
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = "smtp.resend.com"  # Removed :// and added smtp. prefix
-EMAIL_PORT = 465
-EMAIL_USE_TLS = False
-EMAIL_USE_SSL = True
-EMAIL_HOST_USER = "resend"  
+EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
 
-EMAIL_HOST_PASSWORD = config("RESEND_API_KEY") 
+ANYMAIL = {
+    "RESEND_API_KEY": config("RESEND_API_KEY"),
+}
+
+# ⚠️ WARNING: Resend will REJECT this email address until you verify 
+# the "gmail.com" domain (which is impossible) or verify a custom domain.
 DEFAULT_FROM_EMAIL = "SirBrams Support <sirbramstechcampus1@gmail.com>"
 
 
