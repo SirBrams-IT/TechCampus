@@ -68,4 +68,5 @@ zope.interface==8.0
 google-generativeai==0.3.2
 sendgrid==6.12.5
 django-sendgrid-v5==1.0.0
+django-anymail[resend]
 
