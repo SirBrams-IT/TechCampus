@@ -222,18 +222,15 @@ FILE_UPLOAD_PERMISSIONS = 0o644
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
 
 # 📧 Email (Resend via SMTP - Fixed Configuration)
+# 📧 Email (Resend via HTTP API - Bypasses Render SMTP Blocks)
 EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
 
 ANYMAIL = {
     "RESEND_API_KEY": config("RESEND_API_KEY"),
 }
 
-# ⚠️ WARNING: Resend will REJECT this email address until you verify 
-# the "gmail.com" domain (which is impossible) or verify a custom domain.
-DEFAULT_FROM_EMAIL = "SirBrams Support <sirbramstechcampus1@gmail.com>"
-
-
-
+# Fixed: Using Resend's allowed onboarding domain
+DEFAULT_FROM_EMAIL = "SirBrams Support <onboarding@resend.dev>"
 
 
 # 💳 M-Pesa Config
