@@ -109,6 +109,7 @@ def register(request):
             if User.objects.filter(username=username).exists():
                 messages.error(request, "Username is already taken.")
                 return redirect("register")
+            
 
             otp = generate_otp_code()
             request.session["register_data"] = {
@@ -1392,27 +1393,82 @@ def delete_contact(request, id):
 
 def contacts(request):
     if request.method == 'POST':
-        name = request.POST.get('name')
-        email = request.POST.get('email')
-        phone = request.POST.get('phone')
-        message = request.POST.get('message')
 
-        if name and email and message:  # ✅ validate required fields
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        subject = request.POST.get('subject', 'Website Contact').strip()
+        message = request.POST.get('message', '').strip()
+
+        # Validate required fields
+        if name and email and message:
+
             try:
-                mycontact = Contact(
+                # 1. SAVE TO DATABASE
+                mycontact = Contact.objects.create(
                     name=name,
                     email=email,
                     phone=phone,
+                    subject=subject,
                     message=message
                 )
-                mycontact.save()
-                messages.success(request, "Your message has been sent successfully ✅")
-            except Exception as e:
-                messages.error(request, f"Failed to send message ❌: {str(e)}")
-        else:
-            messages.warning(request, "Please fill in all required fields.")
 
-        return redirect('contacts')  # redirect after POST (best practice)
+                logger.info(
+                    f"✅ Contact saved successfully: {mycontact.id}"
+                )
+
+                # 2. SEND EMAIL NOTIFICATION TO YOU
+                email_subject = f"New Website Enquiry: {subject}"
+
+                email_message = (
+                    f"Hello SirBrams,\n\n"
+                    f"You have received a new message from your website.\n\n"
+                    f"Name: {name}\n"
+                    f"Email: {email}\n"
+                    f"Phone: {phone}\n"
+                    f"Subject: {subject}\n\n"
+                    f"Message:\n{message}\n\n"
+                    f"-----------------------------\n"
+                    f"SirBrams Tech Solutions"
+                )
+
+                send_mail(
+                    email_subject,
+                    email_message,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [settings.CONTACT_EMAIL],
+                    fail_silently=False,
+                )
+
+                logger.info(
+                    f"📧 Contact email sent successfully: {mycontact.id}"
+                )
+
+                # 3. SUCCESS MESSAGE
+                messages.success(
+                    request,
+                    "Your message has been sent successfully ✅"
+                )
+
+            except Exception as e:
+
+                logger.error(
+                    f"❌ Contact processing failed: {e}",
+                    exc_info=True
+                )
+
+                messages.error(
+                    request,
+                    "Your message was saved, but we could not send the email notification."
+                )
+
+        else:
+            messages.warning(
+                request,
+                "Please fill in all required fields."
+            )
+
+        return redirect('contacts')
 
     return render(request, 'contact.html')
 
