@@ -161,7 +161,7 @@
       "<span class='text-success fw-bold'>✅ Payment successful! Redirecting to My Courses...</span>";
 
     setTimeout(() => {
-      window.location.href = "{% url 'mycourses' studentinfo.id % }";
+      window.location.href = "{% url 'mycourses' user_id % }";
     }, 2000);
   }
 
