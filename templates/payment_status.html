@@ -1,5 +1,5 @@
 {% extends "student-main.html" %}
-{% load static%}
+{% load static %}
 {% block content %}
 
 <div class="text-center mt-5">
@@ -37,6 +37,12 @@
 </div>
 
 <script>
+  // --- Define URLs from Django (FIXED: No spaces in URL tags) ---
+  var mycoursesUrl = "{% url 'mycourses' user_id %}";
+  var paymentUrl = "{% url 'payment' user_id=studentinfo.id course_id=course.id %}";
+  var checkStatusUrl = "{% url 'check_payment_status' user_id course_id checkout_id %}";
+  var studentDashboardUrl = "{% url 'student_dashboard' %}";
+
   // --- configuration & state ---
   let pollInterval = null;
   let elapsedInterval = null;
@@ -94,7 +100,7 @@
       return;
     }
 
-    fetch("{% url 'check_payment_status' user_id course_id checkout_id %}")
+    fetch(checkStatusUrl)
       .then(response => {
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -160,8 +166,9 @@
     document.getElementById("status-message").innerHTML =
       "<span class='text-success fw-bold'>✅ Payment successful! Redirecting to My Courses...</span>";
 
+    // ✅ FIXED: Using pre-defined variable with correct URL
     setTimeout(() => {
-      window.location.href = "{% url 'mycourses' user_id % }";
+      window.location.href = mycoursesUrl;
     }, 2000);
   }
 
@@ -185,8 +192,9 @@
       "<span class='text-danger fw-bold'>❌ Payment failed or cancelled.</span>" +
       "<p class='text-muted mt-2'>Redirecting to payment page...</p>";
 
+    // ✅ FIXED: Using pre-defined variable with correct URL
     setTimeout(() => {
-      window.location.href = "{% url 'payment' user_id=studentinfo.id course_id=course.id %}";
+      window.location.href = paymentUrl;
     }, 2000);
   }
 
@@ -212,7 +220,7 @@
 
     // small delay so user sees the timeout state before redirect
     setTimeout(() => {
-      window.location.href = "{% url 'payment' user_id=studentinfo.id course_id=course.id %}";
+      window.location.href = paymentUrl;
     }, 3000);
   }
 
@@ -226,7 +234,6 @@
   // also start one immediate poll so user doesn't wait 5s for first check
   checkStatus();
 </script>
-
 
 <br><br><br><br><br><br>
 {% endblock %}

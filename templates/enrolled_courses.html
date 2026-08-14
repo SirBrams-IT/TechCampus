@@ -224,7 +224,10 @@
             <span class="badge bg-danger">Rejected</span>
           {% endif %}
         </td>
-        <td>{{ e.created_at|date:"Y-m-d H:i" }}</td>
+        <td>
+          {{ e.nairobi_date }}
+         
+        </td>
         <td>
           <a href="{% url 'enrollment_receipt' e.id %}" target="_blank" 
              class="btn btn-sm btn-primary text-center">
@@ -236,7 +239,7 @@
       <tr><td colspan="5" class="text-center">No enrollments yet</td></tr>
       {% endfor %}
     </tbody>
-  </table>
+</table>
 </div>
 
 <br><br><br>

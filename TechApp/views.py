@@ -1,4 +1,5 @@
 import json
+import pytz
 import logging
 import traceback
 from django.http import FileResponse
@@ -614,8 +615,6 @@ def payment(request, user_id, course_id):
         "course_id": course_id
     })
 
-# enrolled courses
-# ✅ Enrolled Courses View
 def enrolled_courses(request, user_id):
     studentinfo = get_object_or_404(User, id=user_id)
 
@@ -625,14 +624,39 @@ def enrolled_courses(request, user_id):
         return redirect("login")
 
     # ✅ Show all enrollments related to this student
-    # (You can later filter out unwanted ones if needed)
     enrollments = Enrollment.objects.filter(
         student=studentinfo
     ).select_related("course").order_by('-id')
+    
+    # ✅ Get Nairobi timezone
+    nairobi_tz = pytz.timezone('Africa/Nairobi')
+    
+    # ✅ Add formatted dates to each enrollment
+    for enrollment in enrollments:
+        # Convert created_at to Nairobi timezone
+        if enrollment.created_at:
+            # If the datetime is naive, make it aware (assume UTC)
+            if not timezone.is_aware(enrollment.created_at):
+                created_at_aware = timezone.make_aware(enrollment.created_at, timezone.utc)
+            else:
+                created_at_aware = enrollment.created_at
+            
+            # Convert to Nairobi timezone
+            nairobi_time = created_at_aware.astimezone(nairobi_tz)
+            
+            # Add formatted dates to the enrollment object
+            enrollment.nairobi_date = nairobi_time.strftime("%Y-%m-%d %H:%M")
+            enrollment.nairobi_date_full = nairobi_time.strftime("%B %d, %Y at %H:%M")
+            enrollment.nairobi_date_short = nairobi_time.strftime("%d/%m/%Y")
+    
+    # ✅ Get current Nairobi time for display
+    current_nairobi = timezone.now().astimezone(nairobi_tz)
+    current_nairobi_str = current_nairobi.strftime("%Y-%m-%d %H:%M")
 
     return render(request, 'enrolled_courses.html', {
         'studentinfo': studentinfo,
-        'enrollments': enrollments
+        'enrollments': enrollments,
+        'current_nairobi': current_nairobi_str,
     })
 
 #learning view
@@ -1084,7 +1108,7 @@ def enrollment_receipt(request, enrollment_id):
 
     # Add logo (replace with your logo path)
     try:
-        logo_path = os.path.join(os.path.dirname(__file__), 'static', 'asset','img', 'logo.png')
+        logo_path = os.path.join(os.path.dirname(__file__), 'static', 'asset', 'img', 'logo.png')
         if os.path.exists(logo_path):
             logo = ImageReader(logo_path)
             p.drawImage(logo, 50, height - 80, width=60, height=60, mask='auto')
@@ -1106,11 +1130,15 @@ def enrollment_receipt(request, enrollment_id):
     p.setFont("Helvetica-Bold", 20)
     p.drawCentredString(width / 2, height - 120, "PAYMENT RECEIPT")
     
+    # Get current time in Nairobi timezone
+    nairobi_tz = pytz.timezone('Africa/Nairobi')
+    current_time_nairobi = timezone.now().astimezone(nairobi_tz)
+    
     # Receipt Number and Date
     p.setFillColor(black)
     p.setFont("Helvetica", 10)
     p.drawString(width - 200, height - 140, f"Receipt No: RCPT{enrollment.id:06d}")
-    p.drawString(width - 200, height - 155, f"Date: {timezone.now().strftime('%Y-%m-%d %H:%M')}")
+    p.drawString(width - 200, height - 155, f"Date: {current_time_nairobi.strftime('%Y-%m-%d %H:%M')}")
 
     # Main content box
     p.setStrokeColor(lightgrey)
@@ -1199,7 +1227,9 @@ def enrollment_receipt(request, enrollment_id):
     p.setFont("Helvetica", 11)
     p.drawString(60, y, f"Payment Date:")
     p.setFont("Helvetica-Bold", 11)
-    p.drawString(150, y, f"{enrollment.created_at.strftime('%B %d, %Y at %H:%M')}")
+    # Convert enrollment created_at to Nairobi timezone
+    payment_date_nairobi = enrollment.created_at.astimezone(nairobi_tz)
+    p.drawString(150, y, f"{payment_date_nairobi.strftime('%B %d, %Y at %H:%M')}")
     
     y -= 20
     p.setFont("Helvetica", 11)
@@ -1220,7 +1250,7 @@ def enrollment_receipt(request, enrollment_id):
     
     p.setFillColor(black)
     p.setFont("Helvetica-Oblique", 9)
-    p.drawCentredString(width / 2, 70, "This is an official receipt from SirBrams Tech Virtual campus")
+    p.drawCentredString(width / 2, 70, "This is an official receipt from SirBrams Tech Virtual Campus")
     p.drawCentredString(width / 2, 55, "For any inquiries, please contact: sirbrams.b@gmail.com | +254 742 524 370")
     p.drawCentredString(width / 2, 40, "Thank you for choosing SirBrams Tech Virtual Campus!")
 
@@ -1261,6 +1291,30 @@ def manage_enrollments(request):
             Q(status__icontains=search_query)
         )
 
+    # ✅ Get Nairobi timezone
+    nairobi_tz = pytz.timezone('Africa/Nairobi')
+    
+    # ✅ Add formatted Nairobi dates to each enrollment
+    for enrollment in enrollments:
+        if enrollment.created_at:
+            # If the datetime is naive, make it aware (assume UTC)
+            if not timezone.is_aware(enrollment.created_at):
+                created_at_aware = timezone.make_aware(enrollment.created_at, timezone.utc)
+            else:
+                created_at_aware = enrollment.created_at
+            
+            # Convert to Nairobi timezone
+            nairobi_time = created_at_aware.astimezone(nairobi_tz)
+            
+            # Add formatted Nairobi date to the enrollment object
+            enrollment.nairobi_date = nairobi_time.strftime("%Y-%m-%d %H:%M")
+            enrollment.nairobi_date_display = nairobi_time.strftime("%b %d, %Y %H:%M")
+            enrollment.nairobi_date_full = nairobi_time.strftime("%B %d, %Y at %H:%M")
+    
+    # ✅ Get current Nairobi time for display
+    current_nairobi = timezone.now().astimezone(nairobi_tz)
+    current_nairobi_str = current_nairobi.strftime("%Y-%m-%d %H:%M")
+
     # ✅ Paginate (10 per page)
     paginator = Paginator(enrollments, 10)
     page_number = request.GET.get("page")
@@ -1270,6 +1324,7 @@ def manage_enrollments(request):
         "page_obj": page_obj,
         "search_query": search_query,
         "admininfo": admininfo,
+        "current_nairobi": current_nairobi_str,  # ✅ Add current Nairobi time
     }
 
     return render(request, "manage_enrollments.html", context)
@@ -1321,8 +1376,9 @@ def print_enrollments(request):
         messages.error(request, "Access denied! You are not authorized to view this page.")
         return redirect("login")
 
-    admininfo = request.user  # current logged-in mentor or admin
+    admininfo = request.user
     enrollments = Enrollment.objects.select_related("student", "course").filter(course__mentor=admininfo)
+    
     # ✅ Total amount from all enrollments
     total_amount = enrollments.aggregate(total=Sum("amount"))["total"] or 0
     # ✅ Count of approved enrollments (active courses)
@@ -1331,17 +1387,44 @@ def print_enrollments(request):
     rejected_count = enrollments.filter(status="rejected").count()
     # ✅ Unique students across enrollments
     total_student_count = enrollments.values("student").distinct().count()
+    
+    # ✅ Get Nairobi timezone
+    nairobi_tz = pytz.timezone('Africa/Nairobi')
+    
+    # ✅ Add formatted Nairobi dates to each enrollment
+    for enrollment in enrollments:
+        if enrollment.created_at:
+            # If the datetime is naive, make it aware (assume UTC)
+            if not timezone.is_aware(enrollment.created_at):
+                created_at_aware = timezone.make_aware(enrollment.created_at, timezone.utc)
+            else:
+                created_at_aware = enrollment.created_at
+            
+            # Convert to Nairobi timezone
+            nairobi_time = created_at_aware.astimezone(nairobi_tz)
+            
+            # Add formatted Nairobi date to the enrollment object
+            enrollment.nairobi_date = nairobi_time.strftime("%b %d, %Y %H:%M")
+            enrollment.nairobi_date_full = nairobi_time.strftime("%B %d, %Y at %H:%M")
+            enrollment.nairobi_date_short = nairobi_time.strftime("%d/%m/%Y %H:%M")
+    
+    # ✅ Get current Nairobi time for display
+    current_nairobi = timezone.now().astimezone(nairobi_tz)
+    current_nairobi_str = current_nairobi.strftime("%B %d, %Y %H:%M")
+    
     context = {
         "enrollments": enrollments,
         "total_amount": total_amount,
         "approved_count": approved_count,
         "rejected_count": rejected_count,
         "total_student_count": total_student_count,
-        "admininfo":admininfo,
+        "admininfo": admininfo,
+        "current_nairobi": current_nairobi_str,
+        "generated_date": current_nairobi.strftime("%B %d, %Y at %H:%M"),
     }
 
     html = render_to_string("print_enrollments.html", context)
-    return HttpResponse(html)  # Browser print dialog will work
+    return HttpResponse(html)
    
  #records   
 def records(request, user_id):
@@ -1393,7 +1476,6 @@ def delete_contact(request, id):
 
 def contacts(request):
     if request.method == 'POST':
-
         name = request.POST.get('name', '').strip()
         email = request.POST.get('email', '').strip()
         phone = request.POST.get('phone', '').strip()
@@ -1402,64 +1484,157 @@ def contacts(request):
 
         # Validate required fields
         if name and email and message:
-
             try:
                 # 1. SAVE TO DATABASE
                 mycontact = Contact.objects.create(
                     name=name,
                     email=email,
                     phone=phone,
-                    subject=subject,
                     message=message
                 )
 
-                logger.info(
-                    f"✅ Contact saved successfully: {mycontact.id}"
-                )
+                logger.info(f"✅ Contact saved successfully: {mycontact.id}")
 
-                # 2. SEND EMAIL NOTIFICATION TO YOU
-                email_subject = f"New Website Enquiry: {subject}"
+                # Get current Nairobi time
+                current_time = timezone.localtime(timezone.now()).strftime("%d-%m-%Y at %I:%M %p")
 
-                email_message = (
-                    f"Hello SirBrams,\n\n"
-                    f"You have received a new message from your website.\n\n"
-                    f"Name: {name}\n"
-                    f"Email: {email}\n"
-                    f"Phone: {phone}\n"
-                    f"Subject: {subject}\n\n"
-                    f"Message:\n{message}\n\n"
-                    f"-----------------------------\n"
-                    f"SirBrams Tech Solutions"
-                )
-
-                send_mail(
-                    email_subject,
-                    email_message,
+                # 2. SEND HTML EMAIL NOTIFICATION TO YOU (Admin)
+                admin_subject = f"New Website Enquiry: {subject}"
+                
+                admin_html = f"""
+                <html>
+                <body style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
+                    <div style="max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <img src="https://res.cloudinary.com/dbkuxm0jo/image/upload/v1759413687/profile_images/ztqvzdv1ajimw4894t7h.png" alt="SirBrams-logo" style="height: 60px;">
+                        </div>
+                        
+                        <h2 style="color: #2c3e50; text-align: center;">📩 New Contact Form Submission</h2>
+                        
+                        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr>
+                                    <td style="padding: 8px; font-weight: bold; color: #555;">Name:</td>
+                                    <td style="padding: 8px; color: #333;">{name}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; font-weight: bold; color: #555;">Email:</td>
+                                    <td style="padding: 8px; color: #333;">{email}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; font-weight: bold; color: #555;">Phone:</td>
+                                    <td style="padding: 8px; color: #333;">{phone or 'N/A'}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px; font-weight: bold; color: #555;">Subject:</td>
+                                    <td style="padding: 8px; color: #333;">{subject}</td>
+                                </tr>
+                                
+                            </table>
+                        </div>
+                        
+                        <div style="background-color: #eef4ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                            <h4 style="color: #1e3a8a; margin-top: 0;">📝 Message:</h4>
+                            <p style="color: #333; line-height: 1.6;">{message}</p>
+                        </div>
+                        
+                        <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
+                            <p style="color: #777; font-size: 14px;">
+                                This email was sent from your website contact form.
+                            </p>
+                            <p style="color: #333; font-size: 14px;">
+                                <strong>SirBrams Tech Virtual Campus</strong>
+                            </p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """
+                
+                admin_text = strip_tags(admin_html)
+                
+                admin_email = EmailMultiAlternatives(
+                    admin_subject,
+                    admin_text,
                     settings.DEFAULT_FROM_EMAIL,
-                    [settings.CONTACT_EMAIL],
-                    fail_silently=False,
+                    ['sirbrams.b@gmail.com']
                 )
+                admin_email.attach_alternative(admin_html, "text/html")
+                admin_email.send()
 
-                logger.info(
-                    f"📧 Contact email sent successfully: {mycontact.id}"
+                logger.info(f"📧 HTML Contact email sent successfully to sirbrams.b@gmail.com")
+
+                # 3. SEND HTML AUTO-REPLY TO THE CLIENT
+                client_subject = "Thank you for contacting SirBrams Tech Virtual Campus"
+                
+                client_html = f"""
+                <html>
+                <body style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
+                    <div style="max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center;">
+                        <div style="margin-bottom: 20px;">
+                            <img src="https://res.cloudinary.com/dbkuxm0jo/image/upload/v1759413687/profile_images/ztqvzdv1ajimw4894t7h.png" alt="SirBrams-logo" style="height: 60px;">
+                        </div>
+                        
+                        <h2 style="color: #2c3e50;">Hello {name}! 👋</h2>
+                        
+                        <p style="font-size: 16px; color: #555; line-height: 1.6;">
+                            Thank you for contacting <strong>SirBrams Tech Virtual Campus</strong>.
+                        </p>
+                        
+                        <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0; text-align: left;">
+                            <p style="color: #555; margin: 5px 0;"><strong>Your Message:</strong></p>
+                            <p style="color: #333; background: white; padding: 10px; border-radius: 5px; border-left: 3px solid #1e3a8a;">
+                                {message}
+                            </p>
+                        </div>
+                        
+                        <div style="background-color: #e8f5e9; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                            <p style="color: #2e7d32; font-size: 14px;">
+                                ✅ We have received your message and will get back to you within 24 hours.
+                            </p>
+                        </div>
+                        
+                        <p style="font-size: 14px; color: #777; margin-top: 20px;">
+                            If you have any urgent inquiries, please call us at <strong>+254 742 524 370</strong>
+                        </p>
+                        
+                        <p style="font-size: 14px; margin-top: 30px; color: #333;">
+                            Best regards, <br>
+                            <strong>SirBrams Tech Virtual Campus Support Team</strong>
+                        </p>
+                        
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0; font-size: 12px; color: #999;">
+                            <p>This is an automated response. Please do not reply to this email.</p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """
+                
+                client_text = strip_tags(client_html)
+                
+                client_email = EmailMultiAlternatives(
+                    client_subject,
+                    client_text,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [email]
                 )
+                client_email.attach_alternative(client_html, "text/html")
+                client_email.send()
 
-                # 3. SUCCESS MESSAGE
+                logger.info(f"📧 HTML Auto-reply sent to {email}")
+
+                # 4. SUCCESS MESSAGE
                 messages.success(
                     request,
-                    "Your message has been sent successfully ✅"
+                    "Your message has been sent successfully ✅ We will get back to you shortly."
                 )
 
             except Exception as e:
-
-                logger.error(
-                    f"❌ Contact processing failed: {e}",
-                    exc_info=True
-                )
-
+                logger.error(f"❌ Contact processing failed: {str(e)}", exc_info=True)
                 messages.error(
                     request,
-                    "Your message was saved, but we could not send the email notification."
+                    "Something went wrong. Please try again later."
                 )
 
         else:
@@ -2111,5 +2286,4 @@ def latest_messages(request):
         'messages_count': messages_count,
         'latest_messages': latest_messages,
     }
-
 

@@ -401,6 +401,7 @@ class Contact(models.Model):
     email = models.EmailField()
     phone = models.CharField(max_length=13)
     message = models.CharField(max_length=300)
+    subject = models.CharField(max_length=255, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

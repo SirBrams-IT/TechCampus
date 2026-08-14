@@ -214,6 +214,7 @@ SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
+NAIROBI_TIMEZONE = 'Africa/Nairobi'
 USE_TZ = True
 
 # 🗂️ Static & Media

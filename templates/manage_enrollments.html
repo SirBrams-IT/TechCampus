@@ -1,16 +1,21 @@
-{% extends 'admin_main.html'%}
-{% load static%}
-{% block content%}
+{% extends 'admin_main.html' %}
+{% load static %}
+{% block content %}
 
 <div class="container-fluid mt-4">
   <div class="card shadow-sm">
     <div class="card-body">
       <div class="card-header bg-primary text-white py-3 mt-2">
             <div class="d-flex justify-content-between align-items-center ">
-                <h4 class="mb-0 fw-bold"><i class="bi bi-people-fill me-2"></i>Manage Enrollments</h4>
-                <a href="{% url 'print_enrollments' %}" target="_blank" class="btn btn-light btn-sm">
-                    <i class="bi bi-printer me-1"></i> Print
-                </a>
+                <h4 class="mb-0 fw-bold"><i class="bi bi-people-fill me-2"></i>Enrollments</h4>
+                <div>
+                    <span class="badge bg-light text-dark me-2 d-none d-md-inline-block ">
+                        <i class="bi bi-clock me-1 "></i> Nairobi: {{ current_nairobi }}
+                    </span>
+                    <a href="{% url 'print_enrollments' %}" target="_blank" class="btn btn-light btn-sm">
+                        <i class="bi bi-printer me-1"></i> Print
+                    </a>
+                </div>
             </div>
         </div><br>
 
@@ -52,36 +57,38 @@
               <td>{{ e.student.phone }}</td>
               <td>{{ e.course.title }} ({{ e.course.code }})</td>
               <td class="text-end">{{ e.amount }}</td>
-              <td>{{ e.transaction_code }}</td>
-              <td>{{ e.created_at|date:"Y-m-d H:i" }}</td>
+              <td><code style="background: #f1f1f1; padding: 2px 5px; border-radius: 3px;">{{ e.transaction_code }}</code></td>
+              <td>
+                <span class="text-primary">{{ e.nairobi_date }}</span>
+              </td>
               <td class="text-center">
                 {% if e.status == "approved" %}
-                  <span class="badge bg-success bi bi-check-circle"> Approved</span>
+                  <span class="badge bg-success"><i class="bi bi-check-circle"></i> Approved</span>
                 {% elif e.status == "rejected" %}
-                  <span class="badge bg-danger bi bi-x-circle-fill"> Rejected</span>
+                  <span class="badge bg-danger"><i class="bi bi-x-circle-fill"></i> Rejected</span>
                 {% else %}
                   <span class="badge bg-warning text-dark">{{ e.status }}</span>
                 {% endif %}
               </td>
               <td class="text-center">
-                                <div class="btn-group btn-group-sm" role="group">
-                                    {% if e.status != "approved" %}
-                                    <a href="{% url 'approve_enrollment' e.id %}" 
-                                       class="btn btn-outline-success" 
-                                       title="Approve Enrollment">
-                                        <i class="bi bi-check-lg"></i> Approve
-                                    </a>
-                                    {% endif %}
-                                    
-                                    {% if e.status != "rejected" %}
-                                    <a href="{% url 'reject_enrollment' e.id %}" 
-                                       class="btn btn-outline-danger" 
-                                       title="Reject Enrollment">
-                                        <i class="bi bi-x-lg"></i> Reject
-                                    </a>
-                                    {% endif %}
-                                </div>
-                            </td>
+                <div class="btn-group btn-group-sm" role="group">
+                  {% if e.status != "approved" %}
+                  <a href="{% url 'approve_enrollment' e.id %}" 
+                     class="btn btn-outline-success" 
+                     title="Approve Enrollment">
+                      <i class="bi bi-check-lg"></i> Approve
+                  </a>
+                  {% endif %}
+                  
+                  {% if e.status != "rejected" %}
+                  <a href="{% url 'reject_enrollment' e.id %}" 
+                     class="btn btn-outline-danger" 
+                     title="Reject Enrollment">
+                      <i class="bi bi-x-lg"></i> Reject
+                  </a>
+                  {% endif %}
+                </div>
+              </td>
             </tr>
             {% empty %}
             <tr>
@@ -117,5 +124,35 @@
     </div>
   </div>
 </div><br><br><br>
+
+<!-- Nairobi Time Script - Auto-refresh every minute -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Update current Nairobi time display every minute
+    function updateNairobiTime() {
+      const now = new Date();
+      // Nairobi is UTC+3
+      const nairobiTime = new Date(now.getTime() + (3 * 60 * 60 * 1000));
+      
+      const year = nairobiTime.getFullYear();
+      const month = String(nairobiTime.getMonth() + 1).padStart(2, '0');
+      const day = String(nairobiTime.getDate()).padStart(2, '0');
+      const hours = String(nairobiTime.getHours()).padStart(2, '0');
+      const minutes = String(nairobiTime.getMinutes()).padStart(2, '0');
+      
+      const timeString = `${year}-${month}-${day} ${hours}:${minutes}`;
+      
+      // Update all elements with current time
+      const timeElements = document.querySelectorAll('.nairobi-current-time');
+      timeElements.forEach(el => {
+        el.textContent = timeString;
+      });
+    }
+    
+    // Update immediately and then every minute
+    updateNairobiTime();
+    setInterval(updateNairobiTime, 60000);
+  });
+</script>
 
 {% endblock %}
