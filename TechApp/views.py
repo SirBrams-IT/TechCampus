@@ -1088,8 +1088,7 @@ def mpesa_callback(request):
         logger.error(f"❌ Callback error: {str(e)}")
         return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
-
-#receipt
+# Receipts
 def enrollment_receipt(request, enrollment_id):
     enrollment = get_object_or_404(Enrollment, id=enrollment_id)
 
@@ -1106,14 +1105,71 @@ def enrollment_receipt(request, enrollment_id):
     accent_color = Color(0.9, 0.1, 0.1)   # Red for important info
     header_color = Color(0.95, 0.95, 0.95)  # Light grey for headers
 
-    # Add logo (replace with your logo path)
+    # Add logo from cloud URL with better error handling
+    logo_loaded = False
     try:
-        logo_path = os.path.join(os.path.dirname(__file__), 'static', 'asset', 'img', 'logo.png')
-        if os.path.exists(logo_path):
-            logo = ImageReader(logo_path)
+        import requests
+        from io import BytesIO
+        from reportlab.lib.utils import ImageReader
+        from PIL import Image
+        
+        image_url = "https://res.cloudinary.com/dbkuxm0jo/image/upload/v1759413687/profile_images/ztqvzdv1ajimw4894t7h.png"
+        
+        # Download image with timeout
+        response_logo = requests.get(image_url, timeout=10)
+        if response_logo.status_code == 200:
+            # Convert to PIL Image to ensure proper format
+            img = Image.open(BytesIO(response_logo.content))
+            
+            # Convert to RGB if necessary
+            if img.mode == 'RGBA':
+                # Create blue background
+                background = Image.new('RGB', img.size, (255,255, 255))
+                background.paste(img, mask=img.split()[3] if img.mode == 'RGBA' else None)
+                img = background
+            elif img.mode != 'RGB':
+                img = img.convert('RGB')
+            
+            # Save to BytesIO
+            img_buffer = BytesIO()
+            img.save(img_buffer, format='PNG')
+            img_buffer.seek(0)
+            
+            # Create ImageReader
+            logo = ImageReader(img_buffer)
             p.drawImage(logo, 50, height - 80, width=60, height=60, mask='auto')
-    except:
-        pass  # Continue without logo if not found
+            logo_loaded = True
+            print("Logo loaded successfully from cloud")
+    except Exception as e:
+        print(f"Cloud logo load error: {e}")
+        pass
+
+    # Fallback to local logo if cloud image fails
+    if not logo_loaded:
+        try:
+            logo_path = os.path.join(os.path.dirname(__file__), 'static', 'asset', 'img', 'logo.png')
+            print(f"Looking for logo at: {logo_path}")
+            if os.path.exists(logo_path):
+                logo = ImageReader(logo_path)
+                p.drawImage(logo, 50, height - 80, width=60, height=60, mask='auto')
+                logo_loaded = True
+                print("Logo loaded successfully from local")
+            else:
+                print(f"Logo not found at: {logo_path}")
+        except Exception as e:
+            print(f"Local logo load error: {e}")
+            pass
+
+    # If still no logo, draw a placeholder with white background
+    if not logo_loaded:
+        # Draw a placeholder rectangle with white background
+        p.setFillColor(Color(1, 1, 1))  # White background
+        p.setStrokeColor(Color(0.7, 0.7, 0.7))  # Light grey border
+        p.rect(50, height - 80, 60, 60, stroke=1, fill=1)
+        p.setFillColor(Color(0.5, 0.5, 0.5))  # Medium grey text
+        p.setFont("Helvetica-Bold", 8)
+        p.drawCentredString(80, height - 50, "LOGO")
+        print("Using placeholder logo with white background")
 
     # Header Section
     p.setFillColor(primary_color)
