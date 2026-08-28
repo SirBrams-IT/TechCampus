@@ -39,7 +39,7 @@ USE_X_FORWARDED_HOST = True
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
-    "techcampus-r82w.onrender.com",
+    "sirbrams-tech-campus.onrender.com",
 ]
 
 # ✅ Force HTTPS in production (fixes Google OAuth mismatch)
@@ -49,7 +49,7 @@ SESSION_COOKIE_SECURE = True
 
 # ✅ CSRF Trusted Origins
 CSRF_TRUSTED_ORIGINS = [
-    "https://techcampus-r82w.onrender.com",
+    "https://sirbrams-tech-campus.onrender.com",
 ]
 
 PORT = os.getenv("PORT", "8000")
