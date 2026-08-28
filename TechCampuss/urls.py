@@ -17,9 +17,11 @@ urlpatterns = [
     # Override admin login
     path('admin/login/', custom_admin_login, name='custom-admin-login'),
 
+
     # Admin route MUST appear AFTER the override login
     path('admin/', admin.site.urls),
-]
+    
+]   
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
