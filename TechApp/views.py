@@ -48,7 +48,42 @@ logger = logging.getLogger(__name__)
 
 #home page
 def home(request):
-    return render(request, 'index.html')
+    """Public landing page. Live numbers only appear once they are meaningful."""
+    from . import site_content
+    stats, courses = [], []
+    try:
+        counts = {
+            "students": User.objects.filter(role="student").count(),
+            "mentors": User.objects.filter(role__in=["mentor", "admin"]).count(),
+            "courses": Course.objects.count(),
+        }
+        labels = {"students": "Learners enrolled", "courses": "Courses available", "mentors": "Mentors guiding you"}
+        for key in ("students", "courses", "mentors"):
+            if counts[key] >= site_content.STAT_THRESHOLDS.get(key, 10):
+                stats.append({"value": counts[key], "label": labels[key]})
+        courses = list(Course.objects.select_related("mentor").order_by("-created_at")[:3])
+    except Exception:
+        stats, courses = [], []
+    return render(request, 'index.html', {
+        "stats": stats if len(stats) >= 2 else [],
+        "featured_courses": courses,
+        "stories": site_content.LEARNER_STORIES,
+    })
+
+
+def pwa_manifest(request):
+    return render(request, 'manifest.json', content_type='application/manifest+json')
+
+
+def pwa_service_worker(request):
+    resp = render(request, 'service-worker.js', content_type='application/javascript')
+    resp['Service-Worker-Allowed'] = '/'
+    resp['Cache-Control'] = 'no-cache'
+    return resp
+
+
+def offline_page(request):
+    return render(request, 'offline.html')
 
 #about page
 def about(request):

@@ -7,6 +7,9 @@ from .views import generate_pdf
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.home, name='index'),
+    path('manifest.json', views.pwa_manifest, name='pwa_manifest'),
+    path('service-worker.js', views.pwa_service_worker, name='pwa_service_worker'),
+    path('offline/', views.offline_page, name='offline'),
     path('about/', views.about, name='about'),
     path('services/', views.services, name='services'),
     path('register/', views.register, name='register'),

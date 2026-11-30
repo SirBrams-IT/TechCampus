@@ -21,6 +21,7 @@
     <link href="{% static 'asset/css/style.css' %}" rel="stylesheet">
     <link href="{% static 'message_display/style.css' %}" rel="stylesheet">
 
+  {% include "partials/pwa_head.html" %}
 </head>
 <style>
      .notifications {
@@ -317,6 +318,7 @@
  <div style="background-color: navy">
    <footer class=" text-white text-center py-3 mt-4 ">
     <p class="mb-0">&copy; <span id="year"></span> SirBrams Tech Virtual Campus. All Rights Reserved.</p>
+    <p class="mb-0 small" style="opacity:.85">{% include "partials/powered_by.html" %}</p>
  </footer>
  </div>
   <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
@@ -362,5 +364,6 @@
   SBToast.sessionExpired({ message: 'Session expired', onAction: ()=> { window.location = '/login/'; } });
 
   </script>
+  <script src="{% static 'asset/js/sb-pwa.js' %}"></script>
 </body>
 </html>

@@ -1,111 +1,43 @@
-<br>
 {% extends 'main-page.html' %}
 {% load static %}
+{% block title %}Contact Us | SirBrams Tech Virtual Campus{% endblock %}
 {% block body %}
-	<!-- Map Section -->
-<div class="row mt-5">
-    <div class="col-12">
-        <h3 class="text-center " style="color: cadetblue">Our Location</h3>
-        <p class="text-center text-muted">We are located in the heart of Nairobi, easily accessible by public and private transport.</p>
-        <div class="map-responsive ms-5 me-5">
-            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3168.5473139517653!2d-122.08424968469748!3d37.42199997982452!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x808fb0a528e9f77d%3A0x80b82f78a3d85c44!2sGoogleplex!5e0!3m2!1sen!2sus!4v1614720918745!5m2!1sen!2sus"
-                width="100%" height="350" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
-        </div>
-    </div>
-</div>
-
-<!-- Contact Section -->
-<section class="container my-5">
-    <h1 class="text-center " style="color: navy">Contact Us</h1>
-    <p class="text-center text-muted">
-        Welcome to <strong>SirBrams Tech Virtual Campus</strong>. For inquiries, feedback, or support, feel free to reach out using the form below or visit us at our office. Our support team is available 24/7 to assist you.
-    </p>
-
-    <div class="row bg-info">
-        <!-- Office Details and Contact Form in the Same Div -->
-        <div class="col-md-12">
-            <div class="row">
-                <!-- Our Office -->
-                <div class="col-md-6 mb-4 pt-2" >
-                    <h3 class="text-white">Our Office</h3>
-                    <p class="text-white">
-                        <strong>Address:</strong><br>
-                        123 Education Lane,<br>
-                        Nairobi, Kenya
-                    </p>
-                    <p class="text-white">
-                        <strong>Phone:</strong> <a href="tel:+254742524370" class="text-dark">+254 742 524 370</a><br>
-                        <strong>Email:</strong> <a href="mailto:support@sirbramstech.com" class="text-dark">support@sirbramstech.com</a>
-                    </p>
-                    <p class="text-white">
-                        <strong>Support Availability:</strong><br>
-                        24/7 support for all our users. Reach out anytime, and we'll be here to help!
-                    </p>
-                </div>
-
-                <div class="col-md-6">
-                    <h3 class="text-white">Get in Touch</h3>
-                         {% if messages %}
-                            <div class="mt-3">
-                                {% for message in messages %}
-                                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                                        {{ message }}
-                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                            {% endif %}
-                    <form  method="POST"  action="{% url 'contacts' %}" enctype="multipart/form-data">
-                        {% csrf_token %}
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Your Name</label>
-                            <input type="text" class="form-control" id="name" name="name" placeholder="Enter your full name" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Your Email</label>
-                            <input type="email" class="form-control" id="email" name="email" placeholder="Enter your email address" required>
-                        </div>
-                        <div class="mb-3">
-                            <label for="phone" class="form-label">Your Phone Number</label>
-                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="Enter your phone number (optional)">
-                        </div>
-                        <div class="mb-3">
-                        <label for="subject" class="form-label">Subject</label>
-                        <input type="text" class="form-control" id="subject" name="subject" placeholder="Enter subject (optional)">
-                    </div>
-                        <div class="mb-3">
-                            <label for="message" class="form-label">Your Message</label>
-                            <textarea class="form-control" id="message"  name="message" rows="5" placeholder="Write your message here..." required></textarea>
-                        </div>
-                        <div class="d-flex pt-2">
-                        <button type="submit" class="btn btn-outline-primary container">Send Message</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+<section class="sb-pagehead">
+  <div class="sb-container">
+    <span class="sb-eyebrow">Contact</span>
+    <h1>We’d love to hear from you.</h1>
+    <p class="sb-lead">Questions about a course, enrolment or payments? Send us a message and we’ll get back to you as soon as possible.</p>
+  </div>
 </section>
 
-<!-- Custom CSS -->
-<style>
-    .btn {
-        font-weight: bold;
-    }
+<section class="sb-section">
+  <div class="sb-container sb-contact">
+    <div>
+      <div class="sb-card" style="padding:.5rem 1.5rem">
+        <div class="sb-info"><span class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5
+        <div class="sb-info"><span class="sb-ic sb-ic--gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><div><b>Email</b><a href="mailto:support@sirbramstech.com">support@sirbramstech.com</a></div></div>
+        <div class="sb-info"><span class="sb-ic sb-ic--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div><b>Visit us</b>123 Education Lane, Nairobi, Kenya</div></div>
+      </div>
+      <div class="sb-map">
+        <iframe title="Map of Nairobi, Kenya" src="https://www.google.com/maps?q=Nairobi,Kenya&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    </div>
 
-    .text-muted a {
-        color: navy;
-        text-decoration: none;
-    }
-
-    .text-muted a:hover {
-        text-decoration: underline;
-    }
-
-    .row {
-        margin-top: 20px;
-    }
-</style>
-
-
+    <div class="sb-card" style="padding:clamp(1.5rem,3vw,2.25rem)">
+      <h2 style="font-size:1.5rem;font-weight:800;margin:0 0 .35rem">Send us a message</h2>
+      <p>Fields marked * are required.</p>
+      <form method="POST" action="{% url 'contacts' %}" data-sb-loading>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6"><label for="name" class="form-label">Your name *</label><input type="text" class="form-control" id="name" name="name" placeholder="Jane Wanjiku" autocomplete="name" required></div>
+          <div class="col-md-6"><label for="email" class="form-label">Email *</label><input type="email" class="form-control" id="email" name="email" placeholder="you@example.com" autocomplete="email" required></div>
+          <div class="col-md-6"><label for="phone" class="form-label">Phone</label><input type="tel" class="form-control" id="phone" name="phone" placeholder="07xx xxx xxx" autocomplete="tel"></div>
+          <div class="col-md-6"><label for="subject" class="form-label">Subject</label><input type="text" class="form-control" id="subject" name="subject" placeholder="What’s this about?"></div>
+          <div class="col-12"><label for="message" class="form-label">Message *</label><textarea class="form-control" id="message" name="message" rows="5" placeholder="Tell us how we can help…" required></textarea></div>
+          <div class="col-12"><button type="submit" class="sb-btn sb-btn--primary sb-btn--lg sb-btn--block">Send message</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
 {% endblock %}

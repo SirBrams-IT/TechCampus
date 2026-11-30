@@ -1,0 +1,22 @@
+{% load static %}{
+  "name": "SirBrams Tech Virtual Campus",
+  "short_name": "SirBrams Campus",
+  "description": "Learn practical tech skills online with mentors.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#000080",
+  "background_color": "#f8fafc",
+  "categories": ["education"],
+  "icons": [
+    {"src": "{% static 'pwa/icon-192.png' %}", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/icon-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/icon-maskable-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Login", "url": "/login/"},
+    {"name": "Courses", "url": "/courses/"}
+  ]
+}

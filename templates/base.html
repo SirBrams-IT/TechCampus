@@ -5,27 +5,16 @@
     <meta name="viewport"
           content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>OTP Validation</title>
+    <title>SirBrams Tech Virtual Campus</title>
+    {% include "partials/pwa_head.html" %}
     {% load static %}
-  <!-- Favicons -->
-     <link href="https://fonts.gstatic.com" rel="preconnect">
-  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
-
-  <!-- Vendor CSS Files -->
-  <link href="{% static 'asset/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-  <link href="{% static 'asset/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
-  <link href="{% static 'asset/vendor/boxicons/css/boxicons.min.css' %}" rel="stylesheet">
-  <link href="{% static 'asset/vendor/quill/quill.snow.css' %}" rel="stylesheet">
-  <link href="{% static 'asset/vendor/quill/quill.bubble.css' %}" rel="stylesheet">
-  <link href="{% static 'asset/vendor/remixicon/remixicon.css' %}" rel="stylesheet">
-  <link href="{% static 'asset/vendor/simple-datatables/style.css' %}" rel="stylesheet">
-    <link rel="stylesheet" href="">
-  <link href="{% static 'asset/css/style.css' %}" rel="stylesheet">
-  <!-- Main CSS File -->
-  <link href="{% static 'assets/css/main.css' %}" rel="stylesheet">
+  <link rel="icon" href="{% static 'assets/img/logo.png' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'assets/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'asset/css/sb-design.css' %}">
 </head>
-<body>
-    <nav class="navbar navbar-expand-lg " style="background-color: navy">
+<body class="sb-body" style="padding-top:0">
+    <nav class="navbar navbar-expand-lg " style="background-color: var(--sb-navy-900)">
         <div class="container-md">
           <span class="d-lg-block text-uppercase text-white" id="titles">SirBrams Tech Virtual </span><div  class="text-lowercase  text-warning ms-1" style="font-family:'Courier New';
 font-size: 14px">Campus </div>
@@ -51,9 +40,10 @@ font-size: 14px">Campus </div>
       <h1>Hello World</h1>
 
       {% endblock content %} <br><br><br>
-<footer id="footer1" class="footer text-white text-center py-3" style="background-color: navy;">
+<footer id="footer1" class="footer text-white text-center py-3" style="background-color: #000080;">
         <div class="container">
-            <p>&copy; <strong>SirBrams Tech Virtual Campus</strong> All Rights Reserved</p>
+            <p class="mb-1">&copy; {% now "Y" %} <strong>SirBrams Tech Virtual Campus</strong> All Rights Reserved</p>
+            <p class="mb-0 small">{% include "partials/powered_by.html" %}</p>
         </div>
     </footer>
 
