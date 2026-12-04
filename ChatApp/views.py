@@ -1,221 +1,338 @@
+"""Messaging API + page.
+
+Security model: every endpoint requires a logged-in user and derives identity
+from ``request.user``.  Legacy clients may still send ``user_id`` / ``sender_id``
+/ ``user_type`` params; they are accepted but must match the session user.
+"""
 import json
-from django.utils import timezone
+
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
-from django.views.decorators.csrf import csrf_exempt
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from TechApp.models import User, Conversation, Message
+from TechApp.models import Conversation, Enrollment, Message, User
+
+MAX_LEN = 4000
+PAGE_SIZE = 60
+STAFF_ROLES = ("mentor", "admin")
 
 
-# ✅ Send message
-@csrf_exempt
+# ------------------------------------------------------------------ helpers
+def _is_staff(user):
+    return user.is_superuser or getattr(user, "role", "") in STAFF_ROLES
+
+
+def _display(user):
+    return user.name or user.username
+
+
+def _json_body(request):
+    try:
+        return json.loads(request.body.decode("utf-8") or "{}")
+    except (ValueError, UnicodeDecodeError):
+        return {}
+
+
+def _legacy_identity_ok(request, data=None):
+    """Optional legacy params must equal the session user (if supplied)."""
+    for source in (request.GET, data or {}):
+        for key in ("user_id", "sender_id"):
+            val = source.get(key) if hasattr(source, "get") else None
+            if val not in (None, "") and str(val) != str(request.user.id):
+                return False
+    return True
+
+
+def _member_of(conversation, user):
+    return (
+        conversation.participants.filter(id=user.id).exists()
+        or conversation.admin_participants.filter(id=user.id).exists()
+    )
+
+
+def _user_conversations(user):
+    return Conversation.objects.filter(
+        Q(participants=user) | Q(admin_participants=user)
+    ).distinct()
+
+
+def _serialize_message(msg, user):
+    sender = msg.sender
+    return {
+        "id": msg.id,
+        "content": msg.content,
+        "sender_id": sender.id if sender else None,
+        "sender_name": _display(sender) if sender else "Unknown",
+        "sender_type": getattr(sender, "role", "user") if sender else "user",
+        "timestamp": msg.timestamp.isoformat(),
+        "is_own": bool(sender and sender.id == user.id),
+        "read": msg.read,
+    }
+
+
+def _broadcast(conversation_id, msg):
+    """Push an HTTP-sent message to websocket listeners (best effort)."""
+    try:
+        layer = get_channel_layer()
+        if layer is None:
+            return
+        sender = msg.sender
+        async_to_sync(layer.group_send)(
+            f"chat_{conversation_id}",
+            {
+                "type": "chat_message",
+                "payload": {
+                    "id": msg.id,
+                    "message": msg.content,
+                    "sender_type": sender.role,
+                    "sender_id": sender.id,
+                    "sender_name": _display(sender),
+                    "timestamp": msg.timestamp.isoformat(),
+                    "is_own": False,
+                },
+            },
+        )
+    except Exception:
+        pass
+
+
+def _err(message, status=400):
+    return JsonResponse({"error": message}, status=status)
+
+
+# --------------------------------------------------------------------- page
+@login_required
+def messages_page(request):
+    user = request.user
+    staff = _is_staff(user)
+    if user.role == "student":
+        base_template, ctx = "student-main.html", {"studentinfo": user}
+    elif staff:
+        base_template, ctx = "admin_main.html", {"admininfo": user}
+    else:
+        return redirect("login")
+    ctx.update(
+        base_template=base_template,
+        chat_me={"id": user.id, "name": _display(user), "role": user.role, "staff": staff},
+        open_conversation=request.GET.get("c", ""),
+    )
+    return render(request, "messages.html", ctx)
+
+
+# ---------------------------------------------------------------- send
+@login_required
 @require_http_methods(["POST"])
 def send_message(request, conversation_id):
-    try:
-        data = json.loads(request.body)
-        content = data.get("content")
-        sender_type = data.get("sender_type")  # "student" or "mentor"
-        sender_id = data.get("sender_id")
+    data = _json_body(request)
+    if not _legacy_identity_ok(request, data):
+        return _err("Not authorized", 403)
+    content = (data.get("content") or "").strip()
+    if not content:
+        return _err("Message is empty")
+    if len(content) > MAX_LEN:
+        return _err(f"Message too long (max {MAX_LEN} characters)")
 
-        if not content or not sender_type or not sender_id:
-            return JsonResponse({"error": "Missing required fields"}, status=400)
+    conversation = get_object_or_404(Conversation, id=conversation_id)
+    if not _member_of(conversation, request.user):
+        return _err("Not authorized", 403)
 
-        conversation = get_object_or_404(Conversation, id=conversation_id)
-        sender = get_object_or_404(User, id=sender_id, role=sender_type)
+    message = Message.objects.create(
+        conversation=conversation, sender=request.user, content=content
+    )
+    conversation.updated_at = timezone.now()
+    conversation.save(update_fields=["updated_at"])
+    _broadcast(conversation.id, message)
 
-        # Membership check
-        if sender_type == "student" and sender not in conversation.participants.all():
-            return JsonResponse({"error": "Not authorized"}, status=403)
-        if sender_type == "mentor" and sender not in conversation.admin_participants.all():
-            return JsonResponse({"error": "Not authorized"}, status=403)
-
-        message = Message.objects.create(
-            conversation=conversation,
-            sender=sender,
-            content=content,
-        )
-
-        conversation.updated_at = timezone.now()
-        conversation.save(update_fields=["updated_at"])
-
-        return JsonResponse(
-            {
-                "success": True,
-                "message_id": message.id,
-                "timestamp": message.timestamp.isoformat(),
-            }
-        )
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    return JsonResponse(
+        {
+            "success": True,
+            "message_id": message.id,
+            "timestamp": message.timestamp.isoformat(),
+            "message": _serialize_message(message, request.user),
+        }
+    )
 
 
-# ✅ Get conversation messages
-@csrf_exempt
+# ------------------------------------------------------------ read thread
+@login_required
 @require_http_methods(["GET"])
 def get_conversation_messages(request, conversation_id):
-    try:
-        user_type = request.GET.get("user_type")
-        user_id = request.GET.get("user_id")
+    if not _legacy_identity_ok(request):
+        return _err("Not authorized", 403)
+    conversation = get_object_or_404(Conversation, id=conversation_id)
+    user = request.user
+    if not _member_of(conversation, user):
+        return _err("Not authorized", 403)
 
-        if not user_type or not user_id:
-            return JsonResponse({"error": "Missing user identification"}, status=400)
+    qs = conversation.messages.select_related("sender").order_by("id")
+    after, before = request.GET.get("after"), request.GET.get("before")
+    has_more = False
+    if after and after.isdigit():
+        qs = qs.filter(id__gt=int(after))
+        items = list(qs[:200])
+    else:
+        if before and before.isdigit():
+            qs = qs.filter(id__lt=int(before))
+        total = qs.count()
+        items = list(qs[max(total - PAGE_SIZE, 0):])
+        has_more = total > PAGE_SIZE
 
-        conversation = get_object_or_404(Conversation, id=conversation_id)
-        user = get_object_or_404(User, id=user_id, role=user_type)
+    conversation.messages.exclude(sender=user).filter(read=False).update(read=True)
 
-        # Membership check
-        if user_type == "student" and user not in conversation.participants.all():
-            return JsonResponse({"error": "Not authorized"}, status=403)
-        if user_type == "mentor" and user not in conversation.admin_participants.all():
-            return JsonResponse({"error": "Not authorized"}, status=403)
-
-        messages = conversation.messages.all().order_by("timestamp")
-
-        # Mark opposite messages as read
-        conversation.messages.exclude(sender=user).update(read=True)
-
-        messages_data = [
-            {
-                "id": msg.id,
-                "content": msg.content,
-                "sender_name": msg.get_sender_name(),
-                "sender_type": msg.get_sender_type(),
-                "timestamp": msg.timestamp.isoformat(),
-                "is_own": msg.sender.id == int(user_id),
-            }
-            for msg in messages
-        ]
-
-        return JsonResponse({"messages": messages_data})
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    return JsonResponse(
+        {
+            "messages": [_serialize_message(m, user) for m in items],
+            "has_more": has_more,
+        }
+    )
 
 
-# ✅ Start DM
-@csrf_exempt
+# --------------------------------------------------------------- start DM
+@login_required
 @require_http_methods(["POST"])
 def start_dm(request):
-    try:
-        data = json.loads(request.body)
-        student_id = data.get("student_id")
-        mentor_id = data.get("mentor_id")
+    data = _json_body(request)
+    me = request.user
+    if me.role == "student":
+        other_id = data.get("mentor_id")
+        if data.get("student_id") not in (None, "") and str(data["student_id"]) != str(me.id):
+            return _err("Not authorized", 403)
+        if not other_id:
+            return _err("Missing mentor ID")
+        student = me
+        staff = get_object_or_404(User, id=other_id, role__in=STAFF_ROLES)
+    elif _is_staff(me):
+        other_id = data.get("student_id")
+        if data.get("mentor_id") not in (None, "") and str(data["mentor_id"]) != str(me.id):
+            return _err("Not authorized", 403)
+        if not other_id:
+            return _err("Missing student ID")
+        staff = me
+        student = get_object_or_404(User, id=other_id, role="student")
+    else:
+        return _err("Not authorized", 403)
 
-        if not student_id or not mentor_id:
-            return JsonResponse({"error": "Missing student or mentor ID"}, status=400)
-
-        student = get_object_or_404(User, id=student_id, role="student")
-        mentor = get_object_or_404(User, id=mentor_id, role="mentor")
-
-        # Check if DM already exists
-        existing_dm = (
-            Conversation.objects.filter(conversation_type="dm", participants=student)
-            .filter(admin_participants=mentor)
-            .first()
-        )
-        if existing_dm:
-            return JsonResponse({"conversation_id": existing_dm.id})
-
-        # Create DM
-        dm = Conversation.objects.create(conversation_type="dm")
-        dm.participants.add(student)
-        dm.admin_participants.add(mentor)
-
-        return JsonResponse({"conversation_id": dm.id})
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    existing = (
+        Conversation.objects.filter(conversation_type="dm", participants=student)
+        .filter(admin_participants=staff)
+        .first()
+    )
+    if existing:
+        return JsonResponse({"conversation_id": existing.id})
+    dm = Conversation.objects.create(conversation_type="dm")
+    dm.participants.add(student)
+    dm.admin_participants.add(staff)
+    return JsonResponse({"conversation_id": dm.id})
 
 
-# ✅ Get user conversations
-@csrf_exempt
+# ------------------------------------------------------ conversation list
+@login_required
 @require_http_methods(["GET"])
 def get_user_conversations(request):
-    try:
-        user_type = request.GET.get("user_type")
-        user_id = request.GET.get("user_id")
-
-        if not user_type or not user_id:
-            return JsonResponse({"error": "Missing user identification"}, status=400)
-
-        user = get_object_or_404(User, id=user_id, role=user_type)
-
-        conversations = (
-            user.conversations.all()
-            if user_type == "student"
-            else user.admin_conversations.all()
+    if not _legacy_identity_ok(request):
+        return _err("Not authorized", 403)
+    user = request.user
+    out = []
+    qs = _user_conversations(user).order_by("-updated_at").prefetch_related(
+        "participants", "admin_participants"
+    )
+    for conv in qs:
+        last = conv.messages.order_by("-id").first()
+        unread = conv.messages.filter(read=False).exclude(sender=user).count()
+        other_role = ""
+        if conv.conversation_type == "dm":
+            on_staff_side = conv.admin_participants.filter(id=user.id).exists()
+            pool = conv.participants.all() if on_staff_side else conv.admin_participants.all()
+            other = pool[0] if pool else None
+            name = _display(other) if other else "Unknown"
+            other_role = other.role if other else ""
+        else:
+            name = conv.name or "Unnamed forum"
+        out.append(
+            {
+                "id": conv.id,
+                "name": name,
+                "type": conv.conversation_type,
+                "conversation_type": conv.conversation_type,
+                "other_role": other_role,
+                "last_message": last.content if last else "",
+                "last_message_time": (last.timestamp if last else conv.updated_at).isoformat(),
+                "last_is_own": bool(last and last.sender_id == user.id),
+                "unread_count": unread,
+            }
         )
-
-        conversations_data = []
-        for conv in conversations.order_by("-updated_at"):
-            last_message = conv.messages.last()
-
-            # Unread = messages not sent by this user and not read yet
-            unread_count = conv.messages.filter(read=False).exclude(sender=user).count()
-
-            if conv.conversation_type == "dm":
-                if user_type == "student":
-                    other = conv.admin_participants.first()
-                    name = other.name if other else "Unknown mentor"
-                else:
-                    other = conv.participants.first()
-                    name = other.name if other else "Unknown student"
-            else:
-                name = conv.name or "Unnamed forum"
-
-            conversations_data.append(
-                {
-                    "id": conv.id,
-                    "name": name,
-                    "type": conv.conversation_type,
-                    "last_message": last_message.content if last_message else "",
-                    "last_message_time": (
-                        last_message.timestamp.isoformat() if last_message else conv.updated_at.isoformat()
-                    ),
-                    "unread_count": unread_count,
-                }
-            )
-
-        return JsonResponse({"conversations": conversations_data})
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    return JsonResponse({"conversations": out})
 
 
-# ✅ Create forum
-@csrf_exempt
+# ------------------------------------------------------------------ forums
+@login_required
 @require_http_methods(["POST"])
 def create_forum(request):
-    try:
-        data = json.loads(request.body)
-        name = data.get("name")
-        mentor_id = data.get("mentor_id")
-
-        if not name or not mentor_id:
-            return JsonResponse({"error": "Missing required fields"}, status=400)
-
-        mentor = get_object_or_404(User, id=mentor_id, role="mentor")
-
-        forum = Conversation.objects.create(conversation_type="forum", name=name)
-        forum.admin_participants.add(mentor)
-
-        # Add all students
-        all_students = User.objects.filter(role="student")
-        forum.participants.add(*all_students)
-
-        return JsonResponse({"forum_id": forum.id})
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    if not _is_staff(request.user):
+        return _err("Only mentors can create forums", 403)
+    data = _json_body(request)
+    name = (data.get("name") or "").strip()
+    if not name:
+        return _err("Forum name is required")
+    if len(name) > 120:
+        return _err("Forum name is too long")
+    forum = Conversation.objects.create(conversation_type="forum", name=name)
+    forum.admin_participants.add(request.user)
+    forum.participants.add(*User.objects.filter(role="student", is_active=True))
+    return JsonResponse({"forum_id": forum.id})
 
 
-# ✅ Get available mentors
-@csrf_exempt
+# --------------------------------------------------------- people pickers
+@login_required
 @require_http_methods(["GET"])
 def get_available_mentors(request):
-    try:
-        mentors = User.objects.filter(role="mentor")
-        mentors_data = [
-            {"id": m.id, "name": m.name, "username": m.username, "email": m.email}
-            for m in mentors
-        ]
-        return JsonResponse({"mentors": mentors_data})
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    mentors = User.objects.filter(role__in=STAFF_ROLES, is_active=True).exclude(id=request.user.id)
+    return JsonResponse(
+        {
+            "mentors": [
+                {"id": m.id, "name": _display(m), "username": m.username, "email": m.email}
+                for m in mentors
+            ]
+        }
+    )
+
+
+@login_required
+@require_http_methods(["GET"])
+def get_available_students(request):
+    if not _is_staff(request.user):
+        return _err("Not authorized", 403)
+    enrolled_ids = set(
+        Enrollment.objects.filter(course__mentor=request.user).values_list("student_id", flat=True)
+    )
+    students = User.objects.filter(role="student", is_active=True, is_deleted=False).order_by("name", "username")
+    rows = [
+        {
+            "id": s.id,
+            "name": _display(s),
+            "username": s.username,
+            "email": s.email,
+            "enrolled": s.id in enrolled_ids,
+        }
+        for s in students
+    ]
+    rows.sort(key=lambda r: (not r["enrolled"], r["name"].lower()))
+    return JsonResponse({"students": rows})
+
+
+# ------------------------------------------------------------------ unread
+@login_required
+@require_http_methods(["GET"])
+def unread_count(request):
+    count = (
+        Message.objects.filter(conversation__in=_user_conversations(request.user))
+        .exclude(sender=request.user)
+        .filter(read=False)
+        .count()
+    )
+    return JsonResponse({"count": count})

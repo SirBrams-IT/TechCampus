@@ -11,16 +11,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Environment setup
 env = environ.Env()
-environ.Env.read_env()
+environ.Env.read_env(BASE_DIR / ".env")
 
 # Logging
 LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'handlers': {
-        'console': {'class': 'logging.StreamHandler'},
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
     },
-    'root': {'handlers': ['console'], 'level': 'DEBUG'},
+    "root": {"handlers": ["console"], "level": "DEBUG"},
 }
 
 # 🔐 Secrets & API Keys
@@ -31,7 +31,7 @@ GETOTP_API_KEY = config("GETOTP_API_KEY")
 GETOTP_AUTH_TOKEN = config("GETOTP_AUTH_TOKEN")
 
 # 🚨 Security
-DEBUG = False
+DEBUG = config("DEBUG", default=False, cast=bool)
 AUTH_USER_MODEL = "TechApp.User"
 
 # Allow trusted hosts
@@ -40,19 +40,21 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     "sirbrams-tech-campus.onrender.com",
+    "techcampus-r82w.onrender.com",
 ]
 
 # ✅ Force HTTPS in production (fixes Google OAuth mismatch)
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-CSRF_COOKIE_SECURE = True
-SESSION_COOKIE_SECURE = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
 
 # ✅ CSRF Trusted Origins
 CSRF_TRUSTED_ORIGINS = [
     "https://sirbrams-tech-campus.onrender.com",
+    "https://techcampus-r82w.onrender.com",
 ]
 
-PORT = os.getenv("PORT", "8000")
+PORT = config("PORT", default="8000")
 
 # 📦 Installed Apps
 INSTALLED_APPS = [
@@ -82,8 +84,6 @@ SITE_ID = 1
 LOGIN_REDIRECT_URL = "post_login_redirect"
 LOGOUT_REDIRECT_URL = "login"
 
-
-
 # ⚙️ Middleware
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -96,7 +96,6 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
-    
 ]
 
 ROOT_URLCONF = "TechCampuss.urls"
@@ -112,6 +111,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "TechApp.context_processors.sb_globals",
             ],
         },
     },
@@ -119,17 +119,17 @@ TEMPLATES = [
 
 # 🧠 Cache (DB-based)
 CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
-        'LOCATION': 'django_cache_table',
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache_table",
     }
 }
 
 # 🌍 Channel Layers (Redis in production)
-ENVIRONMENT = os.environ.get("DJANGO_ENV", "development")
+ENVIRONMENT = config("DJANGO_ENV", default="development")
 
 if ENVIRONMENT == "production":
-    REDIS_URL = os.environ.get("REDIS_URL")
+    REDIS_URL = config("REDIS_URL", default="")
     if not REDIS_URL:
         raise ValueError("REDIS_URL is required in production")
     CHANNEL_LAYERS = {
@@ -147,28 +147,19 @@ else:
 WSGI_APPLICATION = "TechCampuss.wsgi.application"
 ASGI_APPLICATION = "TechCampuss.asgi.application"
 
-
-# SQLite for development
-#DATABASES = {
- #   "default": {
-  #      "ENGINE": "django.db.backends.sqlite3",
-   #     "NAME": BASE_DIR / "db.sqlite3",
-    #}
-#}
-
-
-# 🗃️ Database (PostgreSQL from Aiven) for production
-
+# 🗃️ Database (PostgreSQL from Aiven)
+DB_HOST = config("DB_HOST", default="localhost")
 DATABASES = {
-     "default": {
-         "ENGINE": "django.db.backends.postgresql",
-         "NAME": config("DB_NAME"),
-         "USER": config("DB_USER"),
-         "PASSWORD": config("DB_PASSWORD"),
-         "HOST": config("DB_HOST", default="localhost"),
-         "PORT": config("DB_PORT", default="3306"),
-     }
- }
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": config("DB_NAME"),
+        "USER": config("DB_USER"),
+        "PASSWORD": config("DB_PASSWORD"),
+        "HOST": DB_HOST,
+        "PORT": config("DB_PORT", default="5432"),
+        "OPTIONS": {} if DB_HOST in ("localhost", "127.0.0.1") else {"sslmode": "require"},
+    }
+}
 
 # 🔑 Password Validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -178,8 +169,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-
-#chtbot api_key
+# 🤖 Chatbot API Key
 GEMINI_API_KEY = config("GEMINI_API_KEY")
 
 # 🌐 Google OAuth2
@@ -193,11 +183,10 @@ SOCIALACCOUNT_PROVIDERS = {
         "SCOPE": ["profile", "email"],
         "AUTH_PARAMS": {
             "access_type": "online",
-            "prompt": "select_account",  # Force account chooser
+            "prompt": "select_account",
         },
     }
 }
-
 
 SOCIALACCOUNT_ADAPTER = "TechApp.adapters.CustomSocialAccountAdapter"
 
@@ -214,8 +203,22 @@ SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
-NAIROBI_TIMEZONE = 'Africa/Nairobi'
+NAIROBI_TIMEZONE = "Africa/Nairobi"
 USE_TZ = True
+
+# ☁️ Cloudinary Storage Configuration
+CLOUDINARY_STORAGE = {
+    "CLOUD_NAME": config("CLOUDINARY_CLOUD_NAME"),
+    "API_KEY": config("CLOUDINARY_API_KEY"),
+    "API_SECRET": config("CLOUDINARY_API_SECRET"),
+}
+
+cloudinary.config(
+    cloud_name=CLOUDINARY_STORAGE["CLOUD_NAME"],
+    api_key=CLOUDINARY_STORAGE["API_KEY"],
+    api_secret=CLOUDINARY_STORAGE["API_SECRET"],
+    secure=True,
+)
 
 # 🗂️ Static & Media
 STATIC_URL = "/static/"
@@ -233,17 +236,14 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 26214400  # 25MB
 FILE_UPLOAD_PERMISSIONS = 0o644
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
 
-# 📧 Email (Brevo via HTTP API - Bypasses Render Blocks & Works Without a Custom Domain)
+# 📧 Email (Brevo via HTTP API)
 EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
 
 ANYMAIL = {
-    "BREVO_API_KEY": config("BREVO_API_KEY"), 
+    "BREVO_API_KEY": config("BREVO_API_KEY"),
 }
 
-# Brevo lets you use your standard Gmail to send OTPs to any student globally
 DEFAULT_FROM_EMAIL = "SirBrams Support <sirbramstechcampus1@gmail.com>"
-
-
 
 # 💳 M-Pesa Config
 MPESA_CONSUMER_KEY = config("MPESA_CONSUMER_KEY", default="")
@@ -251,13 +251,15 @@ MPESA_CONSUMER_SECRET = config("MPESA_CONSUMER_SECRET", default="")
 MPESA_BUSINESS_SHORTCODE = config("MPESA_BUSINESS_SHORTCODE", default="174379")
 MPESA_PASSKEY = config("MPESA_PASSKEY", default="bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919")
 
-# 🌩️ Cloudinary
-cloudinary.config(
-    cloud_name=config("CLOUDINARY_CLOUD_NAME"),
-    api_key=config("CLOUDINARY_API_KEY"),
-    api_secret=config("CLOUDINARY_API_SECRET"),
-    secure=True,
-)
+# ---------------------------------------------------------------- Payments
+SITE_URL = config("SITE_URL", default="https://techcampus-r82w.onrender.com").rstrip("/")
+MPESA_ENV = config("MPESA_ENV", default="sandbox")
+MPESA_BASE_URL = "https://safaricom.co.ke" if MPESA_ENV == "production" else "https://safaricom.co.ke"
 
-# Default auto field
-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+PAYSTACK_SECRET_KEY = config("PAYSTACK_SECRET_KEY", default="")
+PAYSTACK_CURRENCY = config("PAYSTACK_CURRENCY", default="KES")
+FLUTTERWAVE_SECRET_KEY = config("FLUTTERWAVE_SECRET_KEY", default="")
+FLUTTERWAVE_WEBHOOK_HASH = config("FLUTTERWAVE_WEBHOOK_HASH", default="")
+FLUTTERWAVE_CURRENCY = config("FLUTTERWAVE_CURRENCY", default="KES")
+FLUTTERWAVE_PAYMENT_OPTIONS = config("FLUTTERWAVE_PAYMENT_OPTIONS", default="")
+PAYMENTS_AUTO_APPROVE = config("PAYMENTS_AUTO_APPROVE", default=False, cast=bool)

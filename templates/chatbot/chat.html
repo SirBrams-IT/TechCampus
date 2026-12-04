@@ -1,77 +1,84 @@
 {% extends base_template %}
 {% load static %}
 {% block content %}
-
-<!-- Bootstrap Icons -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-<!-- FontAwesome (optional, for plus icon) -->
-<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="{% static 'chatbot/style.css' %}">
 
-<div class="chat-layout">
+<div class="chat-layout" id="chatLayout">
 
-  <!-- SIDEBAR -->
-  <aside class="sidebars">
+  <!-- History -->
+  <aside class="sidebars" id="chatHistory" aria-label="Chat history">
     <div class="logo-sections">
-      <h2>🤖 SirBrams AI</h2>
-      <p class="tagline">AI Chatbot</p>
+      <span class="ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
+      <div>
+        <h2>SirBrams AI</h2>
+        <p class="tagline">Your study assistant</p>
+      </div>
     </div>
 
-    <button id="btnNewChat" class="new-chat-btn">
-      <i class="bi bi-plus-circle text-white"></i> New Chat
+    <button id="btnNewChat" class="new-chat-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New chat
     </button>
 
-    <div id="chatSessions" class="chat-sessions">
+    <div id="chatSessions" class="chat-sessions" role="list">
       {% if conversations %}
         {% for conv in conversations %}
-          <div class="session-item" data-uuid="{{ conv.uuid }}" data-convid="{{ conv.id }}">
+          <div class="session-item" role="listitem" tabindex="0" data-uuid="{{ conv.uuid }}" data-convid="{{ conv.id }}">
             <strong>{{ conv.title }}</strong>
-            <div style="font-size:12px;color:#9fb9c3;margin-top:6px">{{ conv.snippet }}</div>
+            <div class="session-snippet">{{ conv.snippet }}</div>
           </div>
         {% endfor %}
       {% else %}
-        <div class="session-item text-muted">No chats yet. Click New Chat.</div>
+        <div class="session-item session-empty">No chats yet. Click New chat.</div>
       {% endif %}
     </div>
 
     <div class="sidebar-footer">
-      <span class="footer-text">
-        <i class="bi bi-stars"></i>
-        Powered by <strong>Gemini Pro</strong>
-      </span>
+      <span class="footer-text">AI can make mistakes. Check important facts.</span>
     </div>
   </aside>
+  <div class="chat-scrim" id="chatScrim" hidden></div>
 
-  <!-- MAIN CHAT -->
+  <!-- Chat -->
   <main class="chat-container">
 
-    <header class="chat-header d-flex align-items-center justify-content-between p-2">
-      <h2 class="d-flex align-items-center m-0">
-        <img src="{% if admininfo.profile_image and admininfo.profile_image.url %}{{ admininfo.profile_image.url }}{% elif studentinfo.profile_image and studentinfo.profile_image.url %}{{ studentinfo.profile_image.url }}{% else %}{% static 'asset/img/profile.jpeg' %}{% endif %}"
-             alt="Profile" class="rounded-circle profile-img me-2" width="45" height="45">
-        <span class="fw-semibold text-black">Hello, <b class="text-primary">{{ username|capfirst }}!</b></span>
-      </h2>
-
-      <!-- Clear Chat Button -->
-      <button id="clearChatBtn" class="btn btn-sm btn-outline-danger">
-        <i class="bi bi-trash fs-5"></i>
+    <header class="chat-header">
+      <button type="button" id="btnHistory" class="icon-btn history-toggle" aria-controls="chatHistory" aria-expanded="false" aria-label="Show chat history">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+      <img src="{% if admininfo.profile_image and admininfo.profile_image.url %}{{ admininfo.profile_image.url }}{% elif studentinfo.profile_image and studentinfo.profile_image.url %}{{ studentinfo.profile_image.url }}{% else %}{% static 'asset/img/profile.jpeg' %}{% endif %}"
+           alt="" class="chat-avatar" width="40" height="40">
+      <div class="chat-hello">
+        <strong>Hello, {{ username|capfirst }}</strong>
+        <small>Ask about lessons, code, assignments or study plans</small>
+      </div>
+      <button id="clearChatBtn" type="button" class="icon-btn icon-btn--danger" aria-label="Clear chats" title="Clear chats">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg>
       </button>
     </header>
 
-    <div class="messages-container" id="messagesContainer">
-      <!-- Dynamic messages will appear here -->
+    <div class="messages-container" id="messagesContainer" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+      <!-- Dynamic messages -->
     </div>
 
     <div class="input-container">
+      <div class="file-chip" id="fileChip" hidden>
+        <span id="fileChipName"></span>
+        <button type="button" id="fileChipClear" aria-label="Remove attachment">&times;</button>
+      </div>
       <div class="input-group">
-        <input type="text" id="userInput" placeholder="Type your message..." autocomplete="off">
-        <div class="input-actions">
-          <label for="fileInput" title="Attach file"><i class="bi bi-paperclip text-black"></i></label>
-          <input id="fileInput" type="file" hidden>
-          <button id="audioBtn" title="Voice Input"><i class="bi bi-mic-fill text-black"></i></button>
-          <button id="sendBtn" title="Send"><i class="bi bi-send-fill text-black"></i></button>
-        </div>
+        <label for="fileInput" class="icon-btn" title="Attach a file">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+          <span class="visually-hidden">Attach a file</span>
+        </label>
+        <input id="fileInput" type="file" hidden>
+        <label for="userInput" class="visually-hidden">Message SirBrams AI</label>
+        <textarea id="userInput" rows="1" maxlength="4000" placeholder="Ask SirBrams AI anything" autocomplete="off" enterkeyhint="send"></textarea>
+        <button id="audioBtn" type="button" class="icon-btn" title="Dictate" aria-label="Dictate a message" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button id="sendBtn" type="button" class="send-btn" title="Send" aria-label="Send message">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
     </div>
 
@@ -81,41 +88,26 @@
 <!-- Clear Chat Modal -->
 <div class="modal fade" id="clearChatModal" tabindex="-1" aria-labelledby="clearChatModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg">
-      <div class="modal-header bg-danger text-white">
-        <h5 class="modal-title" id="clearChatModalLabel">
-          <i class="bi bi-trash"></i> Clear Chats
-        </h5>
+    <div class="modal-content sb-modal">
+      <div class="modal-header">
+        <h5 class="modal-title" id="clearChatModalLabel">Clear chats</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-
       <div class="modal-body">
-        <p class="text-black">Select the chats you want to clear. This action cannot be undone.</p>
-
-        <!-- Select All -->
+        <p class="modal-hint">Select the chats you want to delete. This cannot be undone.</p>
         <div class="form-check mb-2">
           <input class="form-check-input" type="checkbox" id="selectAllChats">
-          <label class="form-check-label text-danger" for="selectAllChats">Select All</label>
+          <label class="form-check-label" for="selectAllChats">Select all</label>
         </div>
-
-        <!-- Chats list -->
-        <div id="chatSelectList" style="max-height: 200px; overflow-y: auto;">
-          <!-- Chat checkboxes will be dynamically added here -->
-        </div>
+        <div id="chatSelectList"></div>
       </div>
-
-      <div class="modal-footer d-flex gap-4">
-        <button type="button" class="btn btn-secondary flex-fill" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-danger flex-fill" id="confirmClearChatBtn">
-          <i class="bi bi-trash"></i> Clear Selected
-        </button>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary flex-fill" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger flex-fill" id="confirmClearChatBtn">Delete selected</button>
       </div>
     </div>
   </div>
 </div>
 
-
-<!-- Load external JS -->
 <script src="{% static 'chatbot/script.js' %}"></script>
-
 {% endblock %}

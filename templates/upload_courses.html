@@ -1,6 +1,12 @@
 {% extends 'admin_main.html' %}
 {% load static %}
 {% block content %}
+<div class="ap-card mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2" style="padding:.8rem 1rem">
+  <b>Course tools</b>
+  <div class="ap-actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'mentor_assignments' %}"><i class="bi bi-pencil-square"></i> Assignments</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'manage_enrollments' %}"><i class="bi bi-people"></i> Enrollments</a>
+  {% for c in courses %}{% if forloop.first %}<div class="dropdown"><button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button"><i class="bi bi-graph-up"></i> Track progress</button><ul class="dropdown-menu">{% endif %}<li><a class="dropdown-item" href="{% url 'mentor_course_progress' c.id %}">{{ c.title }}</a></li>{% if forloop.last %}</ul></div>{% endif %}{% endfor %}</div>
+</div>
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
 
 <div class="container-fluid">

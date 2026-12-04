@@ -1,158 +1,33 @@
 {% extends 'admin_main.html' %}
-{% load static %}
+{% load static sb_tags %}
 {% block content %}
-
-<div class="container-fluid mt-4">
-  <div class="card shadow-sm">
-    <div class="card-body">
-      <div class="card-header bg-primary text-white py-3 mt-2">
-            <div class="d-flex justify-content-between align-items-center ">
-                <h4 class="mb-0 fw-bold"><i class="bi bi-people-fill me-2"></i>Enrollments</h4>
-                <div>
-                    <span class="badge bg-light text-dark me-2 d-none d-md-inline-block ">
-                        <i class="bi bi-clock me-1 "></i> Nairobi: {{ current_nairobi }}
-                    </span>
-                    <a href="{% url 'print_enrollments' %}" target="_blank" class="btn btn-light btn-sm">
-                        <i class="bi bi-printer me-1"></i> Print
-                    </a>
-                </div>
-            </div>
-        </div><br>
-
-      <!-- Search Form -->
-      <form method="get" class="row g-2 mb-4">
-        <div class="col-md-11 col-8">
-          <input type="text" name="q" class="form-control" 
-                 placeholder="Search student, phone, course, transaction..." 
-                 value="{{ search_query }}">
-        </div>
-        <div class="col-md-1 col-2 ">
-          <button type="submit" class="btn btn-primary w-100">
-            <i class="bi bi-search"></i>
-          </button>
-        </div>
-      </form>
-
-      <!-- Responsive Table -->
-      <div class="table-responsive">
-        <table class="table table-hover table-bordered align-middle">
-          <thead class="table-dark">
-            <tr class="text-center">
-              <th>S/N</th>
-              <th>Student</th>
-              <th>Phone</th>
-              <th>Course</th>
-              <th>Amount (KES)</th>
-              <th>Transaction Code</th>
-              <th>Date Paid</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for e in page_obj %}
-            <tr>
-              <td class="text-center">{{ forloop.counter }}</td>
-              <td>{{ e.student.name }}</td>
-              <td>{{ e.student.phone }}</td>
-              <td>{{ e.course.title }} ({{ e.course.code }})</td>
-              <td class="text-end">{{ e.amount }}</td>
-              <td><code style="background: #f1f1f1; padding: 2px 5px; border-radius: 3px;">{{ e.transaction_code }}</code></td>
-              <td>
-                <span class="text-primary">{{ e.nairobi_date }}</span>
-              </td>
-              <td class="text-center">
-                {% if e.status == "approved" %}
-                  <span class="badge bg-success"><i class="bi bi-check-circle"></i> Approved</span>
-                {% elif e.status == "rejected" %}
-                  <span class="badge bg-danger"><i class="bi bi-x-circle-fill"></i> Rejected</span>
-                {% else %}
-                  <span class="badge bg-warning text-dark">{{ e.status }}</span>
-                {% endif %}
-              </td>
-              <td class="text-center">
-                <div class="btn-group btn-group-sm" role="group">
-                  {% if e.status != "approved" %}
-                  <a href="{% url 'approve_enrollment' e.id %}" 
-                     class="btn btn-outline-success" 
-                     title="Approve Enrollment">
-                      <i class="bi bi-check-lg"></i> Approve
-                  </a>
-                  {% endif %}
-                  
-                  {% if e.status != "rejected" %}
-                  <a href="{% url 'reject_enrollment' e.id %}" 
-                     class="btn btn-outline-danger" 
-                     title="Reject Enrollment">
-                      <i class="bi bi-x-lg"></i> Reject
-                  </a>
-                  {% endif %}
-                </div>
-              </td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="9" class="text-center text-muted">No enrollments found.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination -->
-      <nav aria-label="Enrollment pagination">
-        <ul class="pagination justify-content-center flex-wrap">
-          {% if page_obj.has_previous %}
-            <li class="page-item">
-              <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}">Previous</a>
-            </li>
-          {% endif %}
-          
-          {% for num in page_obj.paginator.page_range %}
-            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-              <a class="page-link" href="?page={{ num }}&q={{ search_query }}">{{ num }}</a>
-            </li>
-          {% endfor %}
-          
-          {% if page_obj.has_next %}
-            <li class="page-item">
-              <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}">Next</a>
-            </li>
-          {% endif %}
-        </ul>
-      </nav>
-    </div>
-  </div>
-</div><br><br><br>
-
-<!-- Nairobi Time Script - Auto-refresh every minute -->
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Update current Nairobi time display every minute
-    function updateNairobiTime() {
-      const now = new Date();
-      // Nairobi is UTC+3
-      const nairobiTime = new Date(now.getTime() + (3 * 60 * 60 * 1000));
-      
-      const year = nairobiTime.getFullYear();
-      const month = String(nairobiTime.getMonth() + 1).padStart(2, '0');
-      const day = String(nairobiTime.getDate()).padStart(2, '0');
-      const hours = String(nairobiTime.getHours()).padStart(2, '0');
-      const minutes = String(nairobiTime.getMinutes()).padStart(2, '0');
-      
-      const timeString = `${year}-${month}-${day} ${hours}:${minutes}`;
-      
-      // Update all elements with current time
-      const timeElements = document.querySelectorAll('.nairobi-current-time');
-      timeElements.forEach(el => {
-        el.textContent = timeString;
-      });
-    }
-    
-    // Update immediately and then every minute
-    updateNairobiTime();
-    setInterval(updateNairobiTime, 60000);
-  });
-</script>
-
+<div class="ap-head"><div><div class="ap-crumb"><a href="{% url 'admin_dashboard' %}">Dashboard</a><span>/</span>Enrollments</div><h1>Enrollments</h1></div>
+  <div class="ap-actions"><a href="{% url 'print_enrollments' %}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Print</a></div></div>
+<form class="ap-toolbar" method="get"><div class="ap-grow"><i class="bi bi-search"></i><input type="search" name="q" class="form-control" placeholder="Search student, phone, course or transaction" value="{{ search_query }}"></div><button class="btn btn-primary" type="submit">Search</button></form>
+<div class="ap-card ap-card--flush"><div class="ap-table-wrap"><table class="ap-table ap-table--stack">
+  <thead><tr><th>Student</th><th>Course</th><th>Paid</th><th>Method</th><th>Receipt</th><th>Date</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for e in page_obj %}{% with p=e.payments.first %}
+  <tr>
+    <td data-label="Student"><div class="ap-who"><span class="ap-avatar">{{ e.student.name|default:e.student.username|initials }}</span><div><b>{{ e.student.name }}</b><small>{{ e.student.phone }}</small></div></div></td>
+    <td data-label="Course">{{ e.course.title }}<div class="small text-muted">{{ e.course.code }}</div></td>
+    <td data-label="Paid">KES {{ e.amount|money }}</td>
+    <td data-label="Method">{% if p %}{{ p.get_provider_display }}{% else %}M-Pesa{% endif %}</td>
+    <td data-label="Receipt"><code>{% if p and p.receipt %}{{ p.receipt }}{% elif e.transaction_code %}{{ e.transaction_code }}{% else %}–{% endif %}</code></td>
+    <td data-label="Date">{{ e.nairobi_date_display }}</td>
+    <td data-label="Status"><span class="ap-badge ap-badge--{{ e.status|enrol_badge }}">{{ e.status|enrol_label }}</span></td>
+    <td class="text-end"><div class="d-inline-flex gap-1">
+      {% if e.status != "approved" %}<form method="post" action="{% url 'approve_enrollment' e.id %}">{% csrf_token %}<button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check-lg"></i> Approve</button></form>{% endif %}
+      {% if e.status != "rejected" %}<form method="post" action="{% url 'reject_enrollment' e.id %}" data-confirm="Reject this enrolment?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-x-lg"></i></button></form>{% endif %}
+      {% if e.status == "approved" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'mentor_course_progress' e.course_id %}" title="Track progress"><i class="bi bi-graph-up"></i></a>{% endif %}
+    </div></td>
+  </tr>{% endwith %}
+  {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No enrollments found.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="d-flex justify-content-center align-items-center gap-3 mt-3" aria-label="Pagination">
+  {% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ search_query|urlencode }}">Previous</a>{% endif %}
+  <span class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ search_query|urlencode }}">Next</a>{% endif %}
+</nav>{% endif %}
 {% endblock %}

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.contrib import admin
 from django.urls import path
-from TechApp import views
+from TechApp import views, learning_views, payment_views
 from .views import generate_pdf
 
 urlpatterns = [
@@ -15,14 +15,14 @@ urlpatterns = [
     path('register/', views.register, name='register'),
     path('login/', views.login, name='login'),
     path('post-login/', views.post_login_redirect, name="post_login_redirect"),
-    path('courses/', views.courses, name='courses'),
-    path('available_courses/<int:user_id>/',views.available_courses, name='available_courses'),
-    path("payment/<int:user_id>/<int:course_id>/", views.payment, name="payment"), #payment
-    path("stk/<int:user_id>/<int:course_id>/", views.stk, name="stk"), #stk push
-    path("payment-status/<int:user_id>/<int:course_id>/", views.payment_status, name="payment_status"), #payment status
-    path("check-status/<int:user_id>/<int:course_id>/<str:checkout_id>/", views.check_payment_status, name="check_payment_status"),
-    path("mpesa/callback/", views.mpesa_callback, name="mpesa_callback"), # callback
-    path('My courses/<int:user_id>/', views.enrolled_courses, name='mycourses'), #enrolled courses
+    path('courses/', learning_views.courses, name='courses'),
+    path('available_courses/<int:user_id>/',learning_views.available_courses, name='available_courses'),
+    path("payment/<int:user_id>/<int:course_id>/", payment_views.payment, name="payment"), #payment
+    path("stk/<int:user_id>/<int:course_id>/", payment_views.stk, name="stk"), #stk push
+    path("payment-status/<int:user_id>/<int:course_id>/", payment_views.payment_status, name="payment_status"), #payment status
+    path("check-status/<int:user_id>/<int:course_id>/<str:checkout_id>/", payment_views.check_payment_status, name="check_payment_status"),
+    path("mpesa/callback/", payment_views.mpesa_callback, name="mpesa_callback"), # callback
+    path('My courses/<int:user_id>/', learning_views.enrolled_courses, name='mycourses'), #enrolled courses
     path("enrollment/<int:enrollment_id>/receipt/", views.enrollment_receipt, name="enrollment_receipt"), #Receipt
     path('main/', views.main, name='main-page'),
     path('contact/', views.contact, name='contact'),
@@ -46,7 +46,7 @@ urlpatterns = [
     path('admin-_main/', views.admin_main, name='admin-main'),
     path("edit_student/", views.edit_student, name="edit_student"),
     path('course_list/', views.course_list, name='course_list'),
-    path("learning/<int:student_id>/<int:course_id>/", views.learning, name="learning"),
+    path("learning/<int:student_id>/<int:course_id>/", learning_views.learning, name="learning"),
     path("courses/<int:user_id>/", views.mentor_courses, name="mentor_courses"),
     path("add_course/<int:user_id>/", views.add_course, name="add_course"),
     path("add_module", views.add_module, name="add_module"),
@@ -80,9 +80,29 @@ urlpatterns = [
     path("enrollment/<int:enrollment_id>/reject/", views.reject_enrollment, name="reject_enrollment"),
     # Print all Enrollments
     path("print-enrollments/", views.print_enrollments, name="print_enrollments"),
-    
-    ]
 
+    # ---- Course detail (public) ----
+    path("course/<int:course_id>/", learning_views.course_detail, name="course_detail"),
 
+    # ---- Payments (multi-gateway; M-Pesa Daraja stays the default) ----
+    path("pay/<int:user_id>/<int:course_id>/start/", payment_views.payment_start, name="payment_start"),
+    path("pay/poll/<str:reference>/", payment_views.payment_poll, name="payment_poll"),
+    path("pay/return/<str:provider>/", payment_views.payment_return, name="payment_return"),
+    path("pay/webhook/<str:provider>/", payment_views.payment_webhook, name="payment_webhook"),
 
+    # ---- Lessons & progress ----
+    path("lesson/<int:lesson_id>/complete/", learning_views.lesson_toggle, name="lesson_toggle"),
 
+    # ---- Assignments: student ----
+    path("assignments/", learning_views.student_assignments, name="student_assignments"),
+    path("assignments/<int:assignment_id>/", learning_views.assignment_detail, name="assignment_detail"),
+
+    # ---- Assignments & tracking: mentor ----
+    path("mentor/assignments/", learning_views.mentor_assignments, name="mentor_assignments"),
+    path("mentor/assignments/new/", learning_views.assignment_form, name="assignment_form"),
+    path("mentor/assignments/<int:assignment_id>/edit/", learning_views.assignment_form, name="assignment_edit"),
+    path("mentor/assignments/<int:assignment_id>/delete/", learning_views.assignment_delete, name="assignment_delete"),
+    path("mentor/assignments/<int:assignment_id>/submissions/", learning_views.assignment_submissions, name="assignment_submissions"),
+    path("mentor/submissions/<int:submission_id>/grade/", learning_views.grade_submission, name="grade_submission"),
+    path("mentor/course/<int:course_id>/progress/", learning_views.mentor_course_progress, name="mentor_course_progress"),
+]

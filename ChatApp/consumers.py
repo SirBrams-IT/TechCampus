@@ -32,6 +32,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 f"user_type={self.user_type}, user_id={self.user_id}"
             )
 
+            scope_user = self.scope.get("user")
+            authed = bool(scope_user and getattr(scope_user, "is_authenticated", False))
+            if not authed or str(scope_user.id) != self.user_id:
+                await self.close(code=4401)
+                return
+            self.auth_user_id = str(scope_user.id)
+
             has_access: bool = await self.verify_access()
 
             await self.accept()
@@ -71,16 +78,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 return
 
             # Save message in DB
-            saved_message = await self.save_message(
-                incoming.message, incoming.sender_type, incoming.sender_id
-            )
+            saved_message = await self.save_message(incoming.message.strip())
             if saved_message is None:
                 await self.send_error("SaveError", "Message could not be saved.")
                 return
 
-            sender_name: str = await self.get_sender_name(
-                incoming.sender_type, incoming.sender_id
-            )
+            sender_name: str = await self.get_sender_name(self.auth_user_id)
+            sender_role: str = await self.get_sender_role(self.auth_user_id)
 
             # Convert timestamp to ISO string to avoid Redis datetime serialization error
             timestamp_str: Optional[str] = (
@@ -88,15 +92,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
             )
 
             outgoing = OutgoingMessage(
-                message=incoming.message,
-                sender_type=incoming.sender_type,
-                sender_id=incoming.sender_id,
+                id=saved_message.id,
+                message=saved_message.content,
+                sender_type=sender_role,
+                sender_id=int(self.auth_user_id),
                 sender_name=sender_name,
                 timestamp=timestamp_str,
-                is_own=(
-                    incoming.sender_type == self.user_type
-                    and str(incoming.sender_id) == str(self.user_id)
-                ),
+                is_own=False,
             )
 
             # Send dictionary (fully JSON-safe)
@@ -114,6 +116,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
             payload = event.get("payload", {})
 
             try:
+                payload = dict(payload)
+                payload["is_own"] = str(payload.get("sender_id")) == str(self.user_id)
                 outgoing = OutgoingMessage(**payload)
             except ValidationError as ve:
                 logger.warning(f"Outgoing payload validation failed: {ve}")
@@ -143,47 +147,39 @@ class ChatConsumer(AsyncWebsocketConsumer):
             from TechApp.models import Conversation, User
 
             conversation = Conversation.objects.get(id=self.conversation_id)
-            user = User.objects.get(id=self.user_id)
+            user = User.objects.get(id=self.auth_user_id)
             return (
-                user in conversation.participants.all()
-                or user in conversation.admin_participants.all()
+                conversation.participants.filter(id=user.id).exists()
+                or conversation.admin_participants.filter(id=user.id).exists()
             )
         except Exception as e:
             logger.warning(f"verify_access failed: {e}")
             return False
 
     @database_sync_to_async
-    def save_message(self, content: str, sender_type: str, sender_id: str):
+    def save_message(self, content: str):
         try:
             from TechApp.models import Conversation, User, Message
 
-            conversation = Conversation.objects.get(id=self.conversation_id)
-            sender = User.objects.get(id=sender_id)
-
-            # Validate sender role
-            if sender.role != sender_type:
-                logger.warning(
-                    f"Role mismatch: user.role={sender.role} but sender_type={sender_type}"
-                )
+            if not content or len(content) > 4000:
                 return None
+            conversation = Conversation.objects.get(id=self.conversation_id)
+            sender = User.objects.get(id=self.auth_user_id)
 
-            # Ensure sender is part of conversation
             if not (
-                sender in conversation.participants.all()
-                or sender in conversation.admin_participants.all()
+                conversation.participants.filter(id=sender.id).exists()
+                or conversation.admin_participants.filter(id=sender.id).exists()
             ):
                 logger.warning(
-                    f"Sender {sender_id} not allowed in conversation {self.conversation_id}"
+                    f"Sender {sender.id} not allowed in conversation {self.conversation_id}"
                 )
                 return None
 
-            message = Message(conversation=conversation, content=content, sender=sender)
-            message.save()
-
-            # Update conversation timestamp
+            message = Message.objects.create(
+                conversation=conversation, content=content, sender=sender
+            )
             conversation.updated_at = timezone.now()
-            conversation.save()
-
+            conversation.save(update_fields=["updated_at"])
             return message
 
         except Exception as e:
@@ -191,11 +187,19 @@ class ChatConsumer(AsyncWebsocketConsumer):
             return None
 
     @database_sync_to_async
-    def get_sender_name(self, sender_type: str, sender_id: str) -> str:
+    def get_sender_name(self, sender_id: str) -> str:
         try:
             from TechApp.models import User
             user = User.objects.get(id=sender_id)
-            return getattr(user, "name", user.username)
+            return user.name or user.username
         except Exception as e:
             logger.warning(f"get_sender_name failed: {e}")
             return "Unknown"
+
+    @database_sync_to_async
+    def get_sender_role(self, sender_id: str) -> str:
+        try:
+            from TechApp.models import User
+            return User.objects.get(id=sender_id).role
+        except Exception:
+            return "student"

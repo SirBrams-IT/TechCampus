@@ -1,334 +1,96 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <title>SirBrams Tech Virtual Campus</title>
-    <style>
-        #title{
-           color: #B0B0B0;
-            font-weight: bolder;
-            font-size: 20px;
-            margin-left: 1px;
-        }
-        #title:hover{
-            color: white;
+{% extends 'main-page.html' %}
+{% load static sb_tags %}
+{% block title %}Courses | SirBrams Tech Virtual Campus{% endblock %}
+{% block meta_description %}Browse the newest mentor-led tech courses at SirBrams Tech Virtual Campus. Pay with M-Pesa, card or mobile money.{% endblock %}
+{% block body %}
+<section class="sb-pagehead">
+  <div class="sb-container">
+    <span class="sb-eyebrow"><i></i> {{ total }} course{{ total|pluralize }} open for enrolment</span>
+    <h1>Find your next skill</h1>
+    <p class="sb-lead" style="max-width:56ch">Every course is taught by a real mentor, with lessons, assignments and feedback you can track from your phone.</p>
 
-        }
-        #navmen{
-            color: white;
-        }
+    <form class="sb-filter" method="get" action="{% url 'courses' %}" role="search">
+      <label class="sb-filter__search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" value="{{ q }}" placeholder="Search by title, topic or mentor" aria-label="Search courses">
+      </label>
+      <select name="sort" aria-label="Sort courses" onchange="this.form.submit()">
+        <option value="new" {% if sort == 'new' %}selected{% endif %}>Newest first</option>
+        <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Most popular</option>
+        <option value="low" {% if sort == 'low' %}selected{% endif %}>Price: low to high</option>
+        <option value="high" {% if sort == 'high' %}selected{% endif %}>Price: high to low</option>
+      </select>
+      <button class="sb-btn sb-btn--primary text-white" type="submit">Search</button>
+    </form>
+  </div>
+</section>
 
-         .login-dropdown {
-            position: relative;
-            display: inline-block;
-        }
+<section class="sb-section" style="padding-top:2rem">
+  <div class="sb-container">
+    {% if q %}<p class="sb-muted-line">Showing results for <b>“{{ q }}”</b> · <a href="{% url 'courses' %}">Clear</a></p>{% endif %}
 
-        .dropdown-options {
-            display: none;
-            position: absolute;
-            top: 100%; /* Position below the button */
-            left: 0;
-            z-index: 1; /* Make sure it appears above other content */
-            background-color: #f8f9fa;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .dropdown-options a {
-            display: block;
-            padding: 8px 12px;
-            color: #333;
-            text-decoration: none;
-            border-radius: 5px;
-            margin: 2px 0;
-        }
-
-        /* Show the dropdown when hovering over the parent button */
-        .login-dropdown:hover .dropdown-options {
-            display: block;
-        }
-
-        /* Add a hover effect for each option */
-        .dropdown-options a:hover {
-            background-color: #007bff;
-            color: white;
-        }
-
-    </style>
-{% load static %}
-  <!-- Favicons -->
-   <link href="{% static 'assets/img/logo.png' %}" rel="icon">
-  <link href="{% static 'assets/img/apple-touch-icon.png' %}" rel="apple-touch-icon">
-
-  <!-- Fonts -->
-  <link href="https://fonts.googleapis.com" rel="preconnect">
-  <link href=" https://fonts.gstatic.com " rel="preconnect' %}" crossorigin>
-  <link href="{% static 'https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Raleway:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap' %}" rel="stylesheet">
-
-  <!-- Vendor CSS Files -->
-  <link href="{% static 'assets/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/aos/aos.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/fontawesome-free/css/all.min.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/glightbox/css/glightbox.min.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/swiper/swiper-bundle.min.css' %}" rel="stylesheet">
-
-  <!-- Main CSS File -->
-  <link href="{% static 'assets/css/main.css' %}" rel="stylesheet">
-
-</head>
-
-<body class="index-page">
-
-  <header id="header" class="header d-flex align-items-center sticky-top  " style="background-color: navy">
-    <div class="container position-relative d-flex align-items-center">
-
-      <a href="{% url 'index' %}" class="logo d-flex align-items-center me-auto">
-        <h1  id="title" class="{% url 'index' %}" >SirBrams Tech Virtual Campus</h1>
-      </a>
-
-      <nav id="navmenu" class="navmenu  text-white me-5">
-        <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
-      </nav>
-         <a href="{% url 'student_dashboard' %}" class="me-5">Home</a>
-        <a href="{% url 'my_course' %}">My Courses</a>
-
-
-    </div>
-   </header>
-<div class="container mt-5">
-    <h1 class="text-center text-primary mb-4">Our Courses</h1>
-
-    <!-- Premium Courses Section -->
-    <div class="card mb-5 shadow-lg">
-        <div class="card-header bg-primary text-white">
-            <h2 class="card-title mb-0">Premium Courses</h2>
+    {% if page_obj.object_list %}
+    <div class="sb-grid sb-grid--3">
+      {% for c in page_obj.object_list %}
+      {% with st=states|get_item:c.id %}
+      <article class="sb-card sb-card--hover sb-coursecard" id="course-{{ c.id }}">
+        <a class="sb-course__thumb" href="{% url 'course_detail' c.id %}" aria-label="View {{ c.title }}">
+          {% if c.course_images %}<img src="{{ c.course_images.url }}" alt="" loading="lazy">{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>{% endif %}
+          {% if c.created_at|is_new %}<span class="sb-new">New</span>{% endif %}
+        </a>
+        <div class="sb-course__meta">
+          <span class="sb-pill">{{ c.duration }}</span>
+          {% if c.code %}<span class="sb-pill sb-pill--gold">{{ c.code }}</span>{% endif %}
         </div>
-        <div class="card-body">
-            <div class="row">
-                <!-- IT Support -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-info">
-
-                        <div class="card-body">
-                            <h5 class="card-title text-info">IT Support</h5>
-                            <img src="{% static 'assets/img/it.png' %}" class="card-img-top" alt="IT Support">
-                            <p><strong>Price:</strong> Ksh 1200</p>
-                            <p><strong>Duration:</strong> 4 weeks</p>
-                            <p><strong>Instructor:</strong> John Wafula</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Advanced Excel -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-primary">
-                        <img src="{% static 'assets/img/advance.jpeg' %}" class="card-img-top" alt="Android Development">
-                        <div class="card-body">
-                            <h5 class="card-title text-primary">Advanced Excel</h5>
-                            <p><strong>Price:</strong> Ksh 1250</p>
-                            <p><strong>Duration:</strong> 4 weeks</p>
-                            <p><strong>Instructor:</strong> Alex Kimathi</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-
-                 <!-- Graphic Design -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-danger">
-                        <img src="{% static 'assets/img/graphic.png' %}" class="card-img-top" alt="Graphic Design">
-                        <div class="card-body">
-                            <h5 class="card-title text-danger">Graphic Design</h5>
-                            <p><strong>Price:</strong> Ksh 2000</p>
-                            <p><strong>Duration:</strong> 6 weeks</p>
-                            <p><strong>Instructor:</strong> Esther Kimutai</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-                <!-- CCTV Installation -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-success">
-                        <img src="{% static 'assets/img/cctv.jpeg' %}" class="card-img-top" alt="CCTV Installation">
-                        <div class="card-body">
-                            <h5 class="card-title text-success">CCTV Installation</h5>
-                            <p><strong>Price:</strong> Ksh 2000</p>
-                            <p><strong>Duration:</strong> 3 weeks</p>
-                            <p><strong>Instructor:</strong> Mark masika</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Project Management System -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-warning">
-                        <img src="{% static 'assets/img/project.jpeg' %}" class="card-img-top" alt="Project Management System">
-                        <div class="card-body">
-                            <h5 class="card-title text-warning">Project Management System</h5>
-                            <p><strong>Price:</strong> Ksh 3000</p>
-                            <p><strong>Duration:</strong> 5 weeks</p>
-                            <p><strong>Instructor:</strong> Sarah Esther</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-                 <!-- Web Development -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-primary">
-                        <img src="{% static 'assets/img/web.jpeg' %}" class="card-img-top" alt="Web Development">
-                        <div class="card-body">
-                            <h5 class="card-title text-primary">Web Development</h5>
-                            <p><strong>Price:</strong> Ksh 1150</p>
-                            <p><strong>Duration:</strong> 3 weeks</p>
-                            <p><strong>Instructor:</strong> Anaclet Situma</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-                <!-- Cybersecurity -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-danger">
-                        <img src="{% static 'assets/img/cyber.jpeg' %}" class="card-img-top" alt="Cybersecurity">
-                        <div class="card-body">
-                            <h5 class="card-title text-danger">Cybersecurity</h5>
-                            <p><strong>Price:</strong> Ksh 1500</p>
-                            <p><strong>Duration:</strong> 6 weeks</p>
-                            <p><strong>Instructor:</strong> Marion Kariuki</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-                   <!-- Artificial Intelligence -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-primary">
-                                   <img src="{% static 'assets/img/ai.jpeg' %}" class="card-img-top" alt="AI">
-                        <div class="card-body">
-                            <h5 class="card-title text-primary">Artificial Intelligence(AI)</h5>
-                            <p><strong>Price:</strong> Ksh 1500</p>
-                            <p><strong>Duration:</strong> 6 weeks</p>
-                            <p><strong>Instructor:</strong> SirBrams B.</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-                <!-- Cloud Computing -->
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 border-dark">
-                        <img src="{% static 'assets/img/cloud.jpeg' %}" class="card-img-top" alt="Cloud Computing">
-                        <div class="card-body">
-                            <h5 class="card-title text-dark">Cloud Computing</h5>
-                            <p><strong>Price:</strong> Ksh 2500</p>
-                            <p><strong>Duration:</strong> 6 weeks</p>
-                            <p><strong>Instructor:</strong> Sophia Odour</p>
-                            <a href="{% url 'payment' %}" class="btn btn-info w-100">Enroll Now</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <h3 style="margin-top:.2rem"><a href="{% url 'course_detail' c.id %}" style="color:inherit">{{ c.title }}</a></h3>
+        <p>{{ c.description|truncatechars:120 }}</p>
+        <ul class="sb-facts">
+          <li><i class="bi bi-person-circle"></i> {{ c.mentor.name|default:c.mentor.username }}</li>
+          {% if c.lesson_total %}<li><i class="bi bi-play-circle"></i> {{ c.lesson_total }} lesson{{ c.lesson_total|pluralize }}</li>{% endif %}
+          {% if c.learners %}<li><i class="bi bi-people"></i> {{ c.learners }} learner{{ c.learners|pluralize }}</li>{% endif %}
+        </ul>
+        <div class="d-flex align-items-center justify-content-between gap-2" style="margin-top:auto">
+          <span class="sb-price">KES {{ c.amount|money }}</span>
+          {% if st == 'approved' %}
+            <a class="sb-btn sb-btn--primary text-white" style="--_h:40px" href="{% url 'learning' user.id c.id %}">Continue</a>
+          {% elif st == 'paid_pending_approval' or st == 'paid' %}
+            <a class="sb-btn sb-btn--ghost" style="--_h:40px" href="{% url 'mycourses' user.id %}">Awaiting approval</a>
+          {% elif user.is_authenticated and user.role == 'student' %}
+            <a class="sb-btn sb-btn--primary text-white" style="--_h:40px" href="{% url 'payment' user.id c.id %}">Enrol</a>
+          {% else %}
+            <a class="sb-btn sb-btn--primary text-white" style="--_h:40px" href="{% url 'course_detail' c.id %}">View course</a>
+          {% endif %}
         </div>
+      </article>
+      {% endwith %}
+      {% endfor %}
     </div>
 
-    <!-- Free Courses Section -->
-    <div class="card shadow-lg">
-        <div class="card-header bg-primary text-white">
-            <h2 class="card-title mb-0">Free Courses</h2>
-        </div>
-        <div class="card-body">
-            <ul class="list-group">
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    Basic Networking
-                    <a href="#" class="btn btn-outline-primary btn-sm">Free</a>
-                </li>
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    Introduction to Computers
-                    <a href="#" class="btn btn-outline-primary btn-sm">Free</a>
-                </li>
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    Digital Marketing
-                    <a href="#" class="btn btn-outline-primary btn-sm">Free</a>
-                </li>
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    Time Management Skills
-                    <a href="#" class="btn btn-outline-primary btn-sm">Free</a>
-                </li>
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    Career Planning Basics
-                    <a href="#" class="btn btn-outline-primary btn-sm">Free</a>
-                </li>
-            </ul>
-        </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="sb-pager" aria-label="Pagination">
+      {% if page_obj.has_previous %}<a class="sb-btn sb-btn--ghost" href="?q={{ q|urlencode }}&sort={{ sort }}&page={{ page_obj.previous_page_number }}">&larr; Newer</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="sb-btn sb-btn--ghost" href="?q={{ q|urlencode }}&sort={{ sort }}&page={{ page_obj.next_page_number }}">Older &rarr;</a>{% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="sb-card" style="align-items:center;text-align:center;padding:3rem 1.5rem">
+      <span class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+      <h3>{% if q %}No courses match “{{ q }}”{% else %}New courses are on the way{% endif %}</h3>
+      <p>{% if q %}Try a shorter search, or browse everything.{% else %}Check back soon, or tell us what you'd like to learn.{% endif %}</p>
+      <a class="sb-btn sb-btn--primary text-white" href="{% if q %}{% url 'courses' %}{% else %}{% url 'contact' %}{% endif %}">{% if q %}Show all courses{% else %}Contact us{% endif %}</a>
     </div>
-</div> <br><br><br>
+    {% endif %}
+  </div>
+</section>
 
-<!-- Custom CSS -->
-<style>
-    body {
-        background-color: #f8f9fa;
-        font-family: 'Arial', sans-serif;
-    }
-
-    h1 {
-        font-weight: bold;
-    }
-
-    .card {
-        border-radius: 10px;
-    }
-
-    .card-body h5 {
-        font-size: 1.25rem;
-        font-weight: 600;
-    }
-
-    .list-group-item {
-        font-size: 1.1rem;
-        font-weight: 500;
-    }
-
-    .btn {
-        font-weight: bold;
-    }
-</style>
-
- <footer id="footer" class="footer " style="background-color:#c6acae">
-
-
-    <div class="container copyright text-center mt-4">
-      <p>© <span>Copyright</span> <strong class="{% url 'index' %}">SirBrams Tech Virtual Campus</strong> <span>All Rights Reserved</span></p>
-      <div class="credits">
-      </div>
+<section class="sb-section" style="padding-top:0">
+  <div class="sb-container">
+    <div class="sb-cta">
+      <div><h2>Not sure where to start?</h2><p>Message us and a mentor will point you to the right course for your goals.</p></div>
+      <div class="d-flex flex-wrap gap-2"><a class="sb-btn sb-btn--gold sb-btn--lg" href="{% url 'contact' %}">Talk to us</a>{% if not user.is_authenticated %}<a class="sb-btn sb-btn--on-dark sb-btn--lg" href="{% url 'register' %}">Create account</a>{% endif %}</div>
     </div>
-
-  </footer>
-
-  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
-
-  <!-- Preloader -->
-  <div id="preloader"></div>
-
- <!-- Vendor JS Files -->
-  <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/php-email-form/validate.js' %}"></script>
-  <script src="{% static 'assets/vendor/aos/aos.js' %}"></script>
-  <script src="{% static 'assets/vendor/glightbox/js/glightbox.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/purecounter/purecounter_vanilla.js' %}"></script>
-  <script src="{% static 'assets/vendor/swiper/swiper-bundle.min.js' %}"></script>
-
-  <!-- Main JS File -->
-  <script src="{% static 'assets/js/main.js' %}"></script>
-
-
-</body>
-
-</html>
-
-
-
-
+  </div>
+</section>
+{% endblock %}

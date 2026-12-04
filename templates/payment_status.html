@@ -1,239 +1,41 @@
-{% extends "student-main.html" %}
-{% load static %}
+{% extends 'student-main.html' %}
+{% load sb_tags %}
+{% block title %}Payment status | {{ course.title }}{% endblock %}
 {% block content %}
-
-<div class="text-center mt-5">
-  <h4 class="text-secondary">Processing Payment...</h4>
-  <p class="text-primary">Please complete the payment on your phone.</p>
-  
-  <!-- Animated progress indicator -->
-  <div class="d-flex justify-content-center align-items-center mb-3">
-    <div class="spinner-border text-success" role="status" id="main-spinner"></div>
-    <div class="ms-3">
-      <div class="progress" style="width: 200px; height: 8px;">
-        <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
-             role="progressbar" style="width: 0%"></div>
-      </div>
-    </div>
+<div class="ap-head"><div><div class="ap-crumb"><a href="{% url 'mycourses' user_id %}">My courses</a><span>/</span>Payment</div><h1>Payment status</h1></div></div>
+<div class="ap-card ap-wait" style="max-width:560px;margin:0 auto" id="box" data-poll="{% url 'payment_poll' payment.reference %}" data-state="{{ payment.status }}">
+  <div id="vPending" {% if payment.status != 'pending' %}hidden{% endif %}>
+    <div class="ap-spinner"></div><h2 style="font-size:1.3rem">Waiting for payment</h2>
+    <p class="text-muted">{% if provider.needs_phone %}Check your phone and enter your PIN to approve KES {{ payment.amount|money }}.{% else %}Finish the payment in the gateway window. This page updates automatically.{% endif %}</p>
   </div>
-  
-  <p id="status-message" class="mt-3 text-muted">Waiting for payment confirmation...</p>
-  
-  <!-- Debug info -->
-  <div class="mt-3 small text-muted">
-    <p>Transaction ID: <code id="checkout-id">{{ checkout_id }}</code></p>
-    <p>Elapsed time: <span id="elapsed-time">0</span> seconds</p>
-    <p id="countdown-timer" class="fw-bold text-danger">Time remaining: 5:00</p>
+  <div id="vOk" {% if payment.status != 'succeeded' %}hidden{% endif %}>
+    <div class="ap-ok"><i class="bi bi-check-lg"></i></div><h2 style="font-size:1.3rem">Payment received</h2>
+    <p class="text-muted">Receipt <b id="rcpt">{{ payment.receipt|default:payment.reference }}</b>. Your mentor will approve your enrolment shortly.</p>
+    <a class="btn btn-primary" href="{% url 'mycourses' user_id %}">Go to my courses</a>
   </div>
+  <div id="vBad" {% if payment.status == 'pending' or payment.status == 'succeeded' %}hidden{% endif %}>
+    <h2 style="font-size:1.3rem">Payment not completed</h2>
+    <p class="text-muted" id="why">{{ payment.failure_reason|default:"The payment was cancelled or failed. You have not been charged." }}</p>
+    <a class="btn btn-primary" href="{% url 'payment' user_id course_id %}">Try again</a>
+  </div>
+  <hr><small class="text-muted">{{ course.title }} · Ref {{ payment.reference }} · via {{ provider.label|default:payment.provider }}</small>
 </div>
-
-<!-- Manual fallback section (hidden initially) -->
-<div id="manual-fallback" style="display: none;" class="mt-4 p-3 border rounded bg-light text-center">
-  <h5 class="text-warning">Having issues?</h5>
-  <p class="mb-3">If you've completed the payment but still see this message:</p>
-  <a href="{% url 'student_dashboard' %}" class="btn btn-primary me-2">Check Dashboard</a>
-  <button onclick="location.reload()" class="btn btn-secondary me-2">Refresh Page</button>
-  <a href="{% url 'payment' user_id=studentinfo.id course_id=course.id %}" class="btn btn-outline-warning">Try Again</a>
-</div>
-
+{% endblock %}
+{% block extra_js %}
 <script>
-  // --- Define URLs from Django (FIXED: No spaces in URL tags) ---
-  var mycoursesUrl = "{% url 'mycourses' user_id %}";
-  var paymentUrl = "{% url 'payment' user_id=studentinfo.id course_id=course.id %}";
-  var checkStatusUrl = "{% url 'check_payment_status' user_id course_id checkout_id %}";
-  var studentDashboardUrl = "{% url 'student_dashboard' %}";
-
-  // --- configuration & state ---
-  let pollInterval = null;
-  let elapsedInterval = null;
-  let pollCount = 0;
-  const maxPolls = 60; // 5 minutes max (60 * 5s = 5 minutes)
-  const totalTime = 300; // 5 minutes = 300 seconds
-  let startTime = new Date();
-  let elapsedSeconds = 0;
-  let timedOut = false; // prevents multiple timeouts/actions
-
-  // Update elapsed time and countdown. If we reach totalTime, trigger timeout.
-  function updateElapsedTime() {
-    elapsedSeconds = Math.floor((new Date() - startTime) / 1000);
-    document.getElementById('elapsed-time').textContent = elapsedSeconds;
-
-    // Countdown
-    let remaining = Math.max(totalTime - elapsedSeconds, 0);
-    let minutes = Math.floor(remaining / 60);
-    let seconds = remaining % 60;
-    document.getElementById('countdown-timer').textContent =
-      `Time remaining: ${minutes}:${seconds.toString().padStart(2, '0')}`;
-
-    // Update progress bar (0-100% over 5 minutes = 300s)
-    const progressPercent = Math.min((elapsedSeconds / totalTime) * 100, 100);
-    document.getElementById('progress-bar').style.width = progressPercent + '%';
-
-    // If we've reached or passed totalTime, and haven't already timed out, trigger timeout
-    if (elapsedSeconds >= totalTime && !timedOut) {
-      timedOut = true;
-      // stop both timers
-      if (pollInterval) clearInterval(pollInterval);
-      if (elapsedInterval) clearInterval(elapsedInterval);
-      // ensure UI reflect full bar and call timeout handler
-      document.getElementById('progress-bar').classList.remove("progress-bar-animated");
-      document.getElementById('progress-bar').classList.add("bg-warning");
-      document.getElementById('progress-bar').style.width = "100%";
-      showTimeout();
-    }
+(function(){
+  var b=document.getElementById('box'); if(b.dataset.state!=='pending') return;
+  var n=0;
+  function show(id){['vPending','vOk','vBad'].forEach(function(x){document.getElementById(x).hidden=(x!==id);});}
+  function tick(){
+    fetch(b.dataset.poll,{headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(d){
+      if(d.status==='succeeded'){ if(d.receipt) document.getElementById('rcpt').textContent=d.receipt; show('vOk'); return; }
+      if(d.status==='failed'||d.status==='cancelled'){ if(d.message) document.getElementById('why').textContent=d.message; show('vBad'); return; }
+      if(++n<100) setTimeout(tick,3000);
+    }).catch(function(){ if(++n<100) setTimeout(tick,5000); });
   }
-
-  // Poll payment status from server. Do nothing if already timed out.
-  function checkStatus() {
-    if (timedOut) return;
-
-    pollCount++;
-    // one more safety: update elapsed each poll as well
-    updateElapsedTime();
-
-    // Stop after max polls (5 minutes) - fallback if intervals get desynced
-    if (pollCount > maxPolls && !timedOut) {
-      timedOut = true;
-      if (pollInterval) clearInterval(pollInterval);
-      if (elapsedInterval) clearInterval(elapsedInterval);
-      showTimeout();
-      return;
-    }
-
-    fetch(checkStatusUrl)
-      .then(response => {
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then(data => {
-        console.log("Poll response:", data);
-
-        if (timedOut) return; // no further action if timed out
-
-        if (data.status === "success") {
-          // clear intervals to avoid any further updates
-          if (pollInterval) clearInterval(pollInterval);
-          if (elapsedInterval) clearInterval(elapsedInterval);
-          timedOut = true;
-          showSuccess();
-        } else if (data.status === "failed") {
-          if (pollInterval) clearInterval(pollInterval);
-          if (elapsedInterval) clearInterval(elapsedInterval);
-          timedOut = true;
-          showFailure();
-        } else {
-          // Still pending - update status message occasionally
-          if (pollCount % 6 === 0) { // Every 30 seconds
-            const messages = [
-              "Still waiting for payment confirmation...",
-              "Payment processing...",
-              "Checking payment status...",
-              "Please wait while we confirm your payment..."
-            ];
-            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
-            document.getElementById("status-message").textContent = randomMessage;
-          }
-        }
-      })
-      .catch(err => {
-        console.error("Poll error:", err);
-        if (pollCount % 6 === 0) { // Show connection issue every 30s
-          document.getElementById("status-message").innerHTML =
-            "<span class='text-warning'>⚠️ Connection issue. Still checking...</span>";
-        }
-      });
-  }
-
-  function showSuccess() {
-    // stop intervals
-    if (pollInterval) clearInterval(pollInterval);
-    if (elapsedInterval) clearInterval(elapsedInterval);
-    timedOut = true;
-
-    const spinner = document.getElementById("main-spinner");
-    spinner.classList.remove("spinner-border");
-    spinner.classList.remove("text-success");
-    spinner.classList.add("text-success");
-    spinner.innerHTML = "✅";
-
-    const pbar = document.getElementById("progress-bar");
-    pbar.classList.remove("progress-bar-animated");
-    pbar.classList.add("bg-success");
-    pbar.style.width = "100%";
-
-    document.getElementById("status-message").innerHTML =
-      "<span class='text-success fw-bold'>✅ Payment successful! Redirecting to My Courses...</span>";
-
-    // ✅ FIXED: Using pre-defined variable with correct URL
-    setTimeout(() => {
-      window.location.href = mycoursesUrl;
-    }, 2000);
-  }
-
-  function showFailure() {
-    // stop intervals
-    if (pollInterval) clearInterval(pollInterval);
-    if (elapsedInterval) clearInterval(elapsedInterval);
-    timedOut = true;
-
-    const spinner = document.getElementById("main-spinner");
-    spinner.classList.remove("spinner-border");
-    spinner.classList.add("text-danger");
-    spinner.innerHTML = "❌";
-
-    const pbar = document.getElementById("progress-bar");
-    pbar.classList.remove("progress-bar-animated");
-    pbar.classList.add("bg-danger");
-    pbar.style.width = "100%";
-
-    document.getElementById("status-message").innerHTML =
-      "<span class='text-danger fw-bold'>❌ Payment failed or cancelled.</span>" +
-      "<p class='text-muted mt-2'>Redirecting to payment page...</p>";
-
-    // ✅ FIXED: Using pre-defined variable with correct URL
-    setTimeout(() => {
-      window.location.href = paymentUrl;
-    }, 2000);
-  }
-
-  function showTimeout() {
-    // ensure timers stopped
-    if (pollInterval) clearInterval(pollInterval);
-    if (elapsedInterval) clearInterval(elapsedInterval);
-    timedOut = true;
-
-    const spinner = document.getElementById("main-spinner");
-    spinner.classList.remove("spinner-border");
-    spinner.classList.add("text-warning");
-    spinner.innerHTML = "⏰";
-
-    const pbar = document.getElementById("progress-bar");
-    pbar.classList.remove("progress-bar-animated");
-    pbar.classList.add("bg-warning");
-    pbar.style.width = "100%";
-
-    document.getElementById("status-message").innerHTML =
-      "<span class='text-warning fw-bold'>⏰ No payments made.</span>" +
-      "<p class='text-muted'>Redirecting to payment page...</p>";
-
-    // small delay so user sees the timeout state before redirect
-    setTimeout(() => {
-      window.location.href = paymentUrl;
-    }, 3000);
-  }
-
-  // Start timers
-  // immediate call to render initial elapsed time/progress
-  updateElapsedTime();
-  // poll every 5 seconds
-  pollInterval = setInterval(checkStatus, 5000);
-  // update elapsed/progress every second
-  elapsedInterval = setInterval(updateElapsedTime, 1000);
-  // also start one immediate poll so user doesn't wait 5s for first check
-  checkStatus();
+  setTimeout(tick,2500);
+})();
 </script>
-
-<br><br><br><br><br><br>
 {% endblock %}

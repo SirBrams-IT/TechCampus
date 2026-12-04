@@ -1,36 +1,88 @@
-<br><br>
-{% extends 'admin_main.html'%}
-{% load static%}
-{% block content%}
+{% extends 'main-page.html' %}
+{% load static sb_tags %}
+{% block title %}{{ course.title }} | SirBrams Tech Virtual Campus{% endblock %}
+{% block meta_description %}{{ course.description|truncatechars:150 }}{% endblock %}
+{% block body %}
+<section class="sb-pagehead">
+  <div class="sb-container">
+    <nav class="sb-crumbs" aria-label="Breadcrumb"><a href="{% url 'index' %}">Home</a><span>/</span><a href="{% url 'courses' %}">Courses</a><span>/</span><b>{{ course.title }}</b></nav>
+    <div class="sb-detail">
+      <div>
+        <div class="sb-course__meta"><span class="sb-pill">{{ course.duration }}</span>{% if course.code %}<span class="sb-pill sb-pill--gold">{{ course.code }}</span>{% endif %}{% if course.created_at|is_new %}<span class="sb-pill" style="background:var(--sb-gold);color:var(--sb-navy)">New</span>{% endif %}</div>
+        <h1>{{ course.title }}</h1>
+        <p class="sb-lead" style="max-width:62ch">{{ course.description|truncatechars:220 }}</p>
+        <ul class="sb-facts sb-facts--lg">
+          <li><i class="bi bi-person-circle"></i> Taught by <b>{{ course.mentor.name|default:course.mentor.username }}</b></li>
+          <li><i class="bi bi-collection"></i> {{ course.module_total }} module{{ course.module_total|pluralize }}</li>
+          <li><i class="bi bi-play-circle"></i> {{ course.lesson_total }} lesson{{ course.lesson_total|pluralize }}</li>
+          {% if assignment_count %}<li><i class="bi bi-pencil-square"></i> {{ assignment_count }} assignment{{ assignment_count|pluralize }}</li>{% endif %}
+        </ul>
+      </div>
+      <aside class="sb-buy sb-card">
+        <div class="sb-course__thumb" style="margin-bottom:1rem">{% if course.course_images %}<img src="{{ course.course_images.url }}" alt="">{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>{% endif %}</div>
+        <div class="sb-price" style="font-size:1.8rem">KES {{ course.amount|money }}</div>
+        <p style="margin:.25rem 0 1rem;font-size:.85rem">One-off fee · M-Pesa, card or mobile money</p>
+        {% if state == 'approved' %}
+          <a class="sb-btn sb-btn--primary sb-btn--lg text-white w-100" href="{% url 'learning' user.id course.id %}">Continue learning</a>
+        {% elif state == 'paid_pending_approval' or state == 'paid' %}
+          <a class="sb-btn sb-btn--ghost sb-btn--lg w-100" href="{% url 'mycourses' user.id %}">Paid · awaiting mentor approval</a>
+        {% elif user.is_authenticated and user.role == 'student' %}
+          <a class="sb-btn sb-btn--primary sb-btn--lg text-white w-100" href="{% url 'payment' user.id course.id %}">Enrol now</a>
+        {% elif user.is_authenticated %}
+          <a class="sb-btn sb-btn--ghost sb-btn--lg w-100" href="{% url 'post_login_redirect' %}">Go to my dashboard</a>
+        {% else %}
+          <a class="sb-btn sb-btn--primary sb-btn--lg text-white w-100" href="{% url 'register' %}">Create account to enrol</a>
+          <p style="text-align:center;margin:.8rem 0 0;font-size:.88rem">Have an account? <a href="{% url 'login' %}" class="fw-semibold">Log in</a></p>
+        {% endif %}
+        <ul class="sb-incl">
+          <li><i class="bi bi-check2-circle"></i> Lessons you can revisit any time</li>
+          <li><i class="bi bi-check2-circle"></i> Assignments graded with feedback</li>
+          <li><i class="bi bi-check2-circle"></i> Direct messaging with your mentor</li>
+          <li><i class="bi bi-check2-circle"></i> Progress tracked lesson by lesson</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
 
-<div class="container mt-4">
-    <h2>{{ course.title }}</h2>
-    <p>{{ course.description }}</p>
+<section class="sb-section" style="padding-top:2rem">
+  <div class="sb-container sb-detail">
+    <div>
+      <h2 class="sb-h2" style="font-size:1.5rem">About this course</h2>
+      <div class="sb-prose">{{ course.description|linebreaks }}</div>
 
-    <h4>Modules:</h4>
-    {% for module in course.modules.all %}
-        <div class="card mt-3">
-            <div class="card-header">{{ module.title }}</div>
-            <ul class="list-group list-group-flush">
-                {% for lesson in module.lessons.all %}
-                    <li class="list-group-item">
-                        <strong>{{ lesson.title }}</strong><br>
-                        {{ lesson.content|truncatewords:20 }}
-                        {% if lesson.video %}
-                            <br><a href="{{ lesson.video.url }}">📹 Watch</a>
-                        {% endif %}
-                        {% if lesson.resource %}
-                            <br><a href="{{ lesson.resource.url }}">📘 Download</a>
-                        {% endif %}
-                    </li>
-                {% empty %}
-                    <li class="list-group-item">No lessons yet.</li>
-                {% endfor %}
-            </ul>
-        </div>
-    {% empty %}
-        <p>No modules yet.</p>
-    {% endfor %}
-</div>
+      <h2 class="sb-h2" style="font-size:1.5rem;margin-top:2.5rem">What you’ll cover</h2>
+      {% if modules %}
+      <div class="sb-syllabus">
+        {% for m in modules %}
+        <details {% if forloop.first %}open{% endif %}>
+          <summary><span>{{ forloop.counter }}. {{ m.title }}</span><small>{{ m.lessons.count }} lesson{{ m.lessons.count|pluralize }}</small></summary>
+          <ul>{% for l in m.lessons.all %}<li><i class="bi bi-play-circle"></i>{{ l.title }}</li>{% empty %}<li class="text-muted">Lessons coming soon.</li>{% endfor %}</ul>
+        </details>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted">The mentor is still preparing the syllabus. Enrol now and you’ll see lessons appear as they’re published.</p>
+      {% endif %}
+    </div>
+    <div></div>
+  </div>
+</section>
 
-{% endblock%}
+{% if more_courses %}
+<section class="sb-section sb-section--tint">
+  <div class="sb-container">
+    <div class="sb-head sb-head--row"><div><h2 class="sb-h2" style="font-size:1.5rem">More courses to explore</h2></div><a class="sb-btn sb-btn--ghost" href="{% url 'courses' %}">See all</a></div>
+    <div class="sb-grid sb-grid--3">
+      {% for c in more_courses %}
+      <a class="sb-card sb-card--hover sb-coursecard" href="{% url 'course_detail' c.id %}">
+        <span class="sb-course__thumb">{% if c.course_images %}<img src="{{ c.course_images.url }}" alt="" loading="lazy">{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>{% endif %}</span>
+        <h3 style="margin-top:.2rem">{{ c.title }}</h3>
+        <span class="sb-price" style="margin-top:auto">KES {{ c.amount|money }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

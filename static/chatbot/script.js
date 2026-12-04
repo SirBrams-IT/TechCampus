@@ -1,8 +1,6 @@
-// chatbot/script.js
-// Full feature chat frontend: load conversations, open/send messages, multi-select clear with modal,
-// and auto-dismissing notifications (5s).
+// chatbot/script.js — SirBrams AI chat frontend.
+// Endpoints (unchanged): /chatbot/conversations/, /chatbot/messages/, /chatbot/create/, /chatbot/send/, /chatbot/api/clear_chats/
 
-// -------------------- Element references --------------------
 const messagesContainer = document.getElementById('messagesContainer');
 const chatSessionsEl = document.getElementById('chatSessions');
 const userInput = document.getElementById('userInput');
@@ -11,208 +9,229 @@ const audioBtn = document.getElementById('audioBtn');
 const sendBtn = document.getElementById('sendBtn');
 const btnNewChat = document.getElementById('btnNewChat');
 const clearChatBtn = document.getElementById('clearChatBtn');
-
 const chatSelectList = document.getElementById('chatSelectList');
 const selectAllChats = document.getElementById('selectAllChats');
 const confirmClearBtn = document.getElementById('confirmClearChatBtn');
+const chatLayout = document.getElementById('chatLayout');
+const btnHistory = document.getElementById('btnHistory');
+const chatScrim = document.getElementById('chatScrim');
+const fileChip = document.getElementById('fileChip');
+const fileChipName = document.getElementById('fileChipName');
+const fileChipClear = document.getElementById('fileChipClear');
 
-// active conversation UUID (session_uuid). Start null so UI shows placeholder.
+const SUGGESTIONS = [
+    'Explain this lesson in simple terms',
+    'Help me debug my code',
+    'Plan my study week',
+    'Quiz me on what I learned',
+];
+
 let activeUuid = null;
 let activeConversationId = null;
+let sending = false;
 
-// -------------------- Utility / UI helpers --------------------
+// -------------------- Utilities --------------------
 function escapeHtml(s) {
     if (!s) return '';
-    return s.replace(/[&<"'>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[m]);
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[m]);
 }
 
+function getCookie(name) {
+    const v = document.cookie.split('; ').find(row => row.startsWith(name + '='));
+    return v ? decodeURIComponent(v.split('=').slice(1).join('=')) : null;
+}
+
+// Light markdown: fenced code (with copy), inline code, bold, links, bullet/numbered lists, paragraphs.
 function formatMessage(text) {
     if (!text) return '';
-    return escapeHtml(text)
-        .replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/\n/g, '<br>');
+    const blocks = [];
+    let src = String(text).replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        blocks.push({ lang: lang || 'code', code: code.replace(/\n$/, '') });
+        return `\u0000${blocks.length - 1}\u0000`;
+    });
+    src = escapeHtml(src)
+        .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+
+    const out = [];
+    let list = null; // {tag, items}
+    const flush = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${i}</li>`).join('')}</${list.tag}>`); list = null; } };
+    src.split('\n').forEach(line => {
+        const ul = line.match(/^\s*[-*]\s+(.*)/);
+        const ol = line.match(/^\s*\d+[.)]\s+(.*)/);
+        if (ul || ol) {
+            const tag = ul ? 'ul' : 'ol';
+            if (!list || list.tag !== tag) { flush(); list = { tag, items: [] }; }
+            list.items.push((ul || ol)[1]);
+        } else {
+            flush();
+            if (line.trim()) out.push(`<p>${line}</p>`);
+        }
+    });
+    flush();
+    return out.join('').replace(/\u0000(\d+)\u0000/g, (_, i) => {
+        const b = blocks[+i];
+        return `</p><div class="code-block"><div class="code-block__bar"><span>${escapeHtml(b.lang)}</span><button type="button" class="code-block__copy">Copy</button></div><pre><code>${escapeHtml(b.code)}</code></pre></div><p>`;
+    }).replace(/<p>\s*<\/p>/g, '').replace(/<p>(<div class="code-block">)/g, '$1').replace(/(<\/div>)<\/p>/g, '$1');
 }
 
-function showPlaceholderMessage(text = 'Select a chat to start') {
-    messagesContainer.innerHTML = `<div class="message bot-message placeholder"><div class="text text-muted">${escapeHtml(text)}</div></div>`;
+// copy buttons (event delegation)
+messagesContainer.addEventListener('click', e => {
+    const btn = e.target.closest('.code-block__copy');
+    if (!btn) return;
+    const code = btn.closest('.code-block').querySelector('code').innerText;
+    const done = () => { btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = 'Copy'), 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => {});
+    else done();
+});
+
+function scrollBottom() { messagesContainer.scrollTop = messagesContainer.scrollHeight; }
+
+function showEmptyState() {
+    messagesContainer.innerHTML = `
+      <div class="chat-empty">
+        <div class="ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+        <h3>How can I help you learn today?</h3>
+        <p>Ask a question, paste an error, or pick a starter below.</p>
+        <div class="suggestions">${SUGGESTIONS.map(s => `<button type="button" class="suggestion-btn">${escapeHtml(s)}</button>`).join('')}</div>
+      </div>`;
+    messagesContainer.querySelectorAll('.suggestion-btn').forEach(b => b.addEventListener('click', () => {
+        userInput.value = b.textContent; autosize(); sendMessage();
+    }));
+}
+
+function showPlaceholderMessage(text) {
+    if (!text || /select a chat|no chats|loading/i.test(text)) { showEmptyState(); return; }
+    messagesContainer.innerHTML = `<div class="message system"><div class="text">${escapeHtml(text)}</div></div>`;
 }
 
 function showSidebarPlaceholder() {
-    chatSessionsEl.innerHTML = `<div class="session-item text-muted">No chats yet. Click New Chat.</div>`;
+    chatSessionsEl.innerHTML = '<div class="session-item session-empty">No chats yet. Click New chat.</div>';
+}
+
+function clearEmptyState() {
+    const e = messagesContainer.querySelector('.chat-empty'); if (e) e.remove();
 }
 
 function showLoadingBubble() {
+    clearEmptyState();
     const id = 'loading-' + Date.now();
     const el = document.createElement('div');
     el.id = id;
     el.className = 'message bot-message';
-    el.innerHTML = '<div class="text"><em>💭 Thinking...</em></div>';
+    el.innerHTML = '<div class="text"><span class="typing" aria-label="SirBrams AI is typing"><i></i><i></i><i></i></span></div>';
     messagesContainer.appendChild(el);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    scrollBottom();
     return id;
 }
 
-function removeLoadingBubble(id) {
-    const el = document.getElementById(id);
-    if (el) el.remove();
-}
+function removeLoadingBubble(id) { const el = document.getElementById(id); if (el) el.remove(); }
 
 function appendMessage(sender, text, fileUrl) {
+    clearEmptyState();
     const el = document.createElement('div');
     el.className = 'message ' + (sender === 'user' ? 'user-message' : 'bot-message');
     let inner = `<div class="text">${formatMessage(text)}</div>`;
-    if (fileUrl) inner += `<div style="margin-top:6px"><a href="${fileUrl}" target="_blank">📎 View file</a></div>`;
+    if (fileUrl) inner += `<div style="margin-top:6px"><a href="${escapeHtml(fileUrl)}" target="_blank" rel="noopener noreferrer">View attachment</a></div>`;
     el.innerHTML = inner;
     messagesContainer.appendChild(el);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    scrollBottom();
 }
 
 function addSystem(text) {
     const el = document.createElement('div');
-    el.className = 'message bot-message';
-    el.innerHTML = `<div class="text text-muted">${escapeHtml(text)}</div>`;
+    el.className = 'message system';
+    el.innerHTML = `<div class="text">${escapeHtml(text)}</div>`;
     messagesContainer.appendChild(el);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    scrollBottom();
 }
 
-// Toast-like notification (top-right). disappears after 5s
+// Toast notification (top-right), disappears after 5s
 function showNotification(type = 'info', message = '') {
-    // create container if missing
     let container = document.getElementById('sb-notify-container');
     if (!container) {
         container = document.createElement('div');
         container.id = 'sb-notify-container';
-        container.style.position = 'fixed';
-        container.style.top = '18px';
-        container.style.right = '18px';
-        container.style.zIndex = 10800;
+        container.setAttribute('aria-live', 'polite');
+        container.style.cssText = 'position:fixed;top:18px;right:18px;z-index:10800';
         document.body.appendChild(container);
     }
-
     const el = document.createElement('div');
     el.className = 'sb-notify';
-    el.style.minWidth = '240px';
-    el.style.marginTop = '8px';
-    el.style.padding = '10px 12px';
-    el.style.borderRadius = '8px';
-    el.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12)';
-    el.style.color = '#fff';
-    el.style.fontSize = '14px';
-    el.style.opacity = '0';
-    el.style.transition = 'all 220ms ease';
-
-    if (type === 'success') {
-        el.style.background = 'linear-gradient(90deg,#1e7e34,#28a745)';
-    } else if (type === 'error') {
-        el.style.background = 'linear-gradient(90deg,#a71d2a,#dc3545)';
-    } else {
-        el.style.background = 'linear-gradient(90deg,#0d6efd,#3b82f6)';
-    }
-
-    el.innerHTML = `<strong style="display:block;margin-bottom:4px">${escapeHtml(message)}</strong>`;
-
+    const bg = type === 'success' ? '#047857' : type === 'error' ? '#b91c1c' : '#000080';
+    el.style.cssText = `min-width:220px;max-width:320px;margin-top:8px;padding:10px 14px;border-radius:12px;box-shadow:0 10px 24px -8px rgba(0,0,0,.35);color:#fff;font-size:14px;font-weight:600;opacity:0;transition:all 220ms ease;background:${bg}`;
+    el.textContent = message;
     container.prepend(el);
-
-    // fade in
-    requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; });
-
-    // remove after 5s
-    setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-6px)';
-        setTimeout(() => el.remove(), 260);
-    }, 5000);
+    requestAnimationFrame(() => { el.style.opacity = '1'; });
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 260); }, 5000);
 }
 
-// CSRF helper (Django cookie)
-function getCookie(name) {
-    const v = document.cookie.split('; ').find(row => row.startsWith(name + '='));
-    return v ? decodeURIComponent(v.split('=')[1]) : null;
+// -------------------- Drawer (mobile history) --------------------
+function setDrawer(open) {
+    chatLayout.classList.toggle('drawer-open', open);
+    if (chatScrim) chatScrim.hidden = !open;
+    if (btnHistory) btnHistory.setAttribute('aria-expanded', String(open));
 }
+if (btnHistory) btnHistory.addEventListener('click', () => setDrawer(!chatLayout.classList.contains('drawer-open')));
+if (chatScrim) chatScrim.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
 
 // -------------------- Conversations (sidebar) --------------------
 function loadConversations() {
     fetch('/chatbot/conversations/')
-        .then(r => {
-            if (!r.ok) throw new Error('Failed to fetch conversations');
-            return r.json();
-        })
+        .then(r => { if (!r.ok) throw new Error('Failed to fetch conversations'); return r.json(); })
         .then(data => {
             chatSessionsEl.innerHTML = '';
             const list = data.conversations || [];
-            if (!list.length) {
-                showSidebarPlaceholder();
-                showPlaceholderMessage('No chats yet — create one with "New Chat"');
-                return;
-            }
+            if (!list.length) { showSidebarPlaceholder(); if (!activeUuid) showEmptyState(); return; }
 
-            // build elements
-            list.forEach((s, i) => {
+            list.forEach(s => {
                 const div = document.createElement('div');
-                div.className = 'session-item';
+                div.className = 'session-item' + (s.uuid === activeUuid ? ' active' : '');
+                div.setAttribute('role', 'listitem');
+                div.tabIndex = 0;
                 div.dataset.uuid = s.uuid;
                 div.dataset.convid = s.id;
-                div.style.cursor = 'pointer';
-                div.innerHTML = `<strong>${escapeHtml(s.title)}</strong>
-                                 <div style="font-size:12px;color:#9fb9c3;margin-top:6px">${escapeHtml(s.snippet)}</div>`;
-                div.addEventListener('click', () => {
-                    setActiveSessionInUI(div);
-                    openConversation(s.uuid);
-                });
+                div.innerHTML = `<strong>${escapeHtml(s.title)}</strong><div class="session-snippet">${escapeHtml(s.snippet)}</div>`;
+                const open = () => { setActiveSessionInUI(div); openConversation(s.uuid); setDrawer(false); };
+                div.addEventListener('click', open);
+                div.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
                 chatSessionsEl.appendChild(div);
             });
 
-            // if none active, pick first automatically
             if (!activeUuid) {
                 const first = chatSessionsEl.querySelector('.session-item');
-                if (first) {
-                    setActiveSessionInUI(first);
-                    openConversation(first.dataset.uuid);
-                } else {
-                    showPlaceholderMessage('Select a chat to start');
-                }
+                if (first) { setActiveSessionInUI(first); openConversation(first.dataset.uuid); }
             }
         })
         .catch(err => {
             console.error('Could not load conversations', err);
-            chatSessionsEl.innerHTML = '<div class="session-item text-muted">Could not load conversations.</div>';
-            showPlaceholderMessage('Unable to load chats');
+            chatSessionsEl.innerHTML = '<div class="session-item session-empty">Could not load conversations.</div>';
+            addSystem('Unable to load chats');
         });
 }
 
 function setActiveSessionInUI(elem) {
-    // remove previous active class
     document.querySelectorAll('.session-item.active').forEach(n => n.classList.remove('active'));
     if (elem) elem.classList.add('active');
 }
 
 // -------------------- Open a conversation --------------------
 function openConversation(uuid) {
-    if (!uuid) {
-        showPlaceholderMessage('Select a chat to start');
-        return;
-    }
+    if (!uuid) { showEmptyState(); return; }
     activeUuid = uuid;
-    messagesContainer.innerHTML = '<div class="message bot-message"><div class="text">Loading…</div></div>';
+    messagesContainer.innerHTML = '<div class="message bot-message"><div class="text"><span class="typing"><i></i><i></i><i></i></span></div></div>';
 
     fetch(`/chatbot/messages/?uuid=${encodeURIComponent(uuid)}`)
-        .then(r => {
-            if (!r.ok) throw new Error('Failed to load messages');
-            return r.json();
-        })
+        .then(r => { if (!r.ok) throw new Error('Failed to load messages'); return r.json(); })
         .then(data => {
             messagesContainer.innerHTML = '';
-            if (data.error) {
-                addSystem(data.error || 'No messages');
-                return;
-            }
-            if (!data.messages || !data.messages.length) {
-                addSystem('No messages yet. Say hi 👋');
-            } else {
-                data.messages.forEach(m => appendMessage(m.sender, m.text, m.file));
-            }
+            if (data.error) { addSystem(data.error); return; }
+            if (!data.messages || !data.messages.length) showEmptyState();
+            else data.messages.forEach(m => appendMessage(m.sender, m.text, m.file));
             if (data.conversation) activeConversationId = data.conversation.id;
+            scrollBottom();
         })
         .catch(err => {
             console.error('openConversation error', err);
@@ -222,197 +241,158 @@ function openConversation(uuid) {
         });
 }
 
-// -------------------- Create new conversation --------------------
+// -------------------- New conversation --------------------
 if (btnNewChat) {
     btnNewChat.addEventListener('click', () => {
-        fetch('/chatbot/create/', {
-            method: 'POST',
-            headers: { 'X-CSRFToken': getCookie('csrftoken') }
-        })
-        .then(r => {
-            if (!r.ok) throw new Error('Could not create conversation');
-            return r.json();
-        })
-        .then(data => {
-            if (data.session_uuid) {
-                activeUuid = data.session_uuid;
-                // refresh sidebar then open
-                loadConversations();
-                openConversation(data.session_uuid);
-                showNotification('success', 'New chat created');
-            } else {
-                showNotification('error', 'Could not create conversation');
-            }
-        })
-        .catch(err => {
-            console.error('create conversation error', err);
-            showNotification('error', 'Failed to create chat');
-        });
+        fetch('/chatbot/create/', { method: 'POST', headers: { 'X-CSRFToken': getCookie('csrftoken') } })
+            .then(r => { if (!r.ok) throw new Error('Could not create conversation'); return r.json(); })
+            .then(data => {
+                if (data.session_uuid) {
+                    activeUuid = data.session_uuid;
+                    showEmptyState();
+                    loadConversations();
+                    setDrawer(false);
+                    userInput.focus();
+                } else showNotification('error', 'Could not create conversation');
+            })
+            .catch(err => { console.error('create conversation error', err); showNotification('error', 'Failed to create chat'); });
     });
 }
 
-// -------------------- Send message --------------------
-function sendMessage() {
-    const text = (userInput && userInput.value) ? userInput.value.trim() : '';
-    const file = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
-    if (!text && !file) return;
+// -------------------- Composer --------------------
+function autosize() {
+    userInput.style.height = 'auto';
+    userInput.style.height = Math.min(userInput.scrollHeight, 150) + 'px';
+}
+userInput.addEventListener('input', autosize);
+userInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
+});
 
-    if (text) appendMessage('user', text);
+function refreshFileChip() {
+    const f = fileInput.files && fileInput.files[0];
+    fileChip.hidden = !f;
+    fileChipName.textContent = f ? f.name : '';
+}
+fileInput.addEventListener('change', refreshFileChip);
+if (fileChipClear) fileChipClear.addEventListener('click', () => { fileInput.value = ''; refreshFileChip(); });
+
+function sendMessage() {
+    if (sending) return;
+    const text = (userInput.value || '').trim();
+    const file = (fileInput.files && fileInput.files[0]) || null;
+    if (!text && !file) return;
+    if (text.length > 4000) { showNotification('error', 'Message is too long (max 4000 characters)'); return; }
+
+    sending = true; sendBtn.disabled = true;
+    appendMessage('user', text || (file ? 'Attachment: ' + file.name : ''));
 
     const form = new FormData();
     if (text) form.append('message', text);
     if (activeUuid) form.append('session_uuid', activeUuid);
     if (file) form.append('file', file);
 
+    userInput.value = ''; autosize(); fileInput.value = ''; refreshFileChip();
     const loadingId = showLoadingBubble();
 
-    fetch('/chatbot/send/', {
-        method: 'POST',
-        headers: { 'X-CSRFToken': getCookie('csrftoken') },
-        body: form
-    })
-    .then(r => r.json())
-    .then(data => {
-        removeLoadingBubble(loadingId);
-        if (data.error) {
-            addSystem(data.error);
-            showNotification('error', data.error);
-            return;
-        }
-        if (data.session_uuid) activeUuid = data.session_uuid;
-        if (data.conversation_id) activeConversationId = data.conversation_id;
-        appendMessage('bot', data.response || '...');
-
-        // refresh sidebar to update snippets/times
-        loadConversations();
-
-        // clear input
-        if (userInput) userInput.value = '';
-        if (fileInput) fileInput.value = '';
-    })
-    .catch(err => {
-        removeLoadingBubble(loadingId);
-        console.error('sendMessage error', err);
-        addSystem('Network error sending message.');
-        showNotification('error', 'Failed to send message');
-    });
+    fetch('/chatbot/send/', { method: 'POST', headers: { 'X-CSRFToken': getCookie('csrftoken') }, body: form })
+        .then(r => r.json())
+        .then(data => {
+            removeLoadingBubble(loadingId);
+            if (data.error) { addSystem(data.error); showNotification('error', data.error); return; }
+            if (data.session_uuid) activeUuid = data.session_uuid;
+            if (data.conversation_id) activeConversationId = data.conversation_id;
+            appendMessage('bot', data.response || '...');
+            loadConversations();
+        })
+        .catch(err => {
+            removeLoadingBubble(loadingId);
+            console.error('sendMessage error', err);
+            addSystem('Network error. Your message was not delivered.');
+            showNotification('error', 'Failed to send message');
+        })
+        .finally(() => { sending = false; sendBtn.disabled = false; userInput.focus(); });
 }
-
 if (sendBtn) sendBtn.addEventListener('click', sendMessage);
-if (userInput) userInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+
+// -------------------- Voice dictation (where supported) --------------------
+(function setupDictation() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || !audioBtn) return;
+    audioBtn.hidden = false;
+    let rec = null;
+    audioBtn.addEventListener('click', () => {
+        if (rec) { rec.stop(); return; }
+        rec = new SR();
+        rec.lang = 'en-KE'; rec.interimResults = false;
+        rec.onresult = e => { userInput.value = (userInput.value + ' ' + e.results[0][0].transcript).trim(); autosize(); };
+        rec.onend = () => { rec = null; audioBtn.classList.remove('is-listening'); };
+        rec.onerror = () => { showNotification('error', 'Could not hear you. Try again.'); };
+        audioBtn.classList.add('is-listening');
+        rec.start();
+    });
+})();
 
 // -------------------- Clear chats (multi-select) --------------------
 if (clearChatBtn) {
     clearChatBtn.addEventListener('click', () => {
         const modalEl = document.getElementById('clearChatModal');
-        if (!modalEl) {
-            console.error('Clear chat modal not found');
-            showNotification('error', 'Clear chat modal missing');
-            return;
-        }
-
-        // reset list
-        if (chatSelectList) chatSelectList.innerHTML = '';
-
-        // populate from current sidebar items
-        const items = Array.from(document.querySelectorAll('.session-item'));
+        if (!modalEl || !window.bootstrap) { showNotification('error', 'Clear dialog unavailable'); return; }
+        chatSelectList.innerHTML = '';
+        const items = Array.from(document.querySelectorAll('.session-item[data-uuid]'));
         if (!items.length) {
-            // show a message inside modal if none
-            if (chatSelectList) chatSelectList.innerHTML = '<div class="text-muted">No conversations available to clear.</div>';
+            chatSelectList.innerHTML = '<div class="text-muted">No conversations available to clear.</div>';
         } else {
             items.forEach(item => {
                 const uuid = item.dataset.uuid;
                 const titleEl = item.querySelector('strong');
-                const title = titleEl ? titleEl.innerText : (item.innerText || 'Chat');
-                const safeId = uuid ? uuid.replace(/[^a-zA-Z0-9-]/g, '') : Math.random().toString(36).slice(2);
-
+                const title = titleEl ? titleEl.textContent : 'Chat';
+                const safeId = uuid.replace(/[^a-zA-Z0-9-]/g, '');
                 const div = document.createElement('div');
                 div.className = 'form-check mb-1';
-                div.style.padding = '6px 4px';
-                div.innerHTML = `
-                    <input class="form-check-input chat-checkbox" type="checkbox" value="${uuid}" id="chat-${safeId}">
-                    <label class="form-check-label" for="chat-${safeId}" style="margin-left:8px">${escapeHtml(title)}</label>
-                `;
+                div.innerHTML = `<input class="form-check-input chat-checkbox" type="checkbox" value="${escapeHtml(uuid)}" id="chat-${safeId}"><label class="form-check-label" for="chat-${safeId}">${escapeHtml(title)}</label>`;
                 chatSelectList.appendChild(div);
             });
         }
-
-        // reset select all
         if (selectAllChats) selectAllChats.checked = false;
-
-        // show modal
-        const modal = new bootstrap.Modal(modalEl);
-        modal.show();
+        new bootstrap.Modal(modalEl).show();
     });
 }
 
 if (selectAllChats) {
     selectAllChats.addEventListener('change', () => {
-        const checked = selectAllChats.checked;
-        document.querySelectorAll('.chat-checkbox').forEach(cb => cb.checked = checked);
+        document.querySelectorAll('.chat-checkbox').forEach(cb => (cb.checked = selectAllChats.checked));
     });
 }
 
 if (confirmClearBtn) {
     confirmClearBtn.addEventListener('click', () => {
-        // collect selected uuids
-        const selectedUuids = Array.from(document.querySelectorAll('.chat-checkbox:checked')).map(cb => cb.value).filter(Boolean);
-        if (!selectedUuids.length) {
-            showNotification('error', 'Please select at least one chat to clear');
-            return;
-        }
+        const selected = Array.from(document.querySelectorAll('.chat-checkbox:checked')).map(cb => cb.value).filter(Boolean);
+        if (!selected.length) { showNotification('error', 'Select at least one chat to clear'); return; }
 
-        // POST to backend (expects { uuids: [...] })
         fetch('/chatbot/api/clear_chats/', {
             method: 'POST',
-            headers: {
-                'X-CSRFToken': getCookie('csrftoken'),
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ uuids: selectedUuids })
+            headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uuids: selected })
         })
-        .then(r => {
-            if (!r.ok) throw new Error('Server error during clear');
-            return r.json();
-        })
-        .then(data => {
-            if (data.success) {
-                // remove cleared items from sidebar
-                selectedUuids.forEach(uuid => {
-                    const el = document.querySelector(`.session-item[data-uuid="${uuid}"]`);
-                    if (el) el.remove();
-                });
-
-                // if active was removed, clear messages area
-                if (selectedUuids.includes(activeUuid)) {
-                    activeUuid = null;
-                    activeConversationId = null;
-                    showPlaceholderMessage('Select a chat to start');
-                }
-
-                // hide modal
-                const modalEl = document.getElementById('clearChatModal');
-                const modal = bootstrap.Modal.getInstance(modalEl);
-                if (modal) modal.hide();
-
-                showNotification('success', data.message || 'Selected chats cleared');
-            } else {
-                showNotification('error', data.error || 'Failed to clear chats');
-            }
-        })
-        .catch(err => {
-            console.error('clear_chats error', err);
-            showNotification('error', 'Error clearing chats');
-        });
+            .then(r => { if (!r.ok) throw new Error('Server error during clear'); return r.json(); })
+            .then(data => {
+                if (data.success) {
+                    selected.forEach(u => { const el = document.querySelector(`.session-item[data-uuid="${u}"]`); if (el) el.remove(); });
+                    if (selected.includes(activeUuid)) { activeUuid = null; activeConversationId = null; showEmptyState(); }
+                    if (!chatSessionsEl.querySelector('.session-item[data-uuid]')) showSidebarPlaceholder();
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('clearChatModal'));
+                    if (modal) modal.hide();
+                    showNotification('success', 'Selected chats cleared');
+                } else showNotification('error', data.error || 'Failed to clear chats');
+            })
+            .catch(err => { console.error('clear_chats error', err); showNotification('error', 'Error clearing chats'); });
     });
 }
 
-// -------------------- Initial boot --------------------
+// -------------------- Boot --------------------
 (function init() {
-    // show defaults while loading
     showSidebarPlaceholder();
-    showPlaceholderMessage('Loading chats…');
-
-    // load conversations and open first if any
+    showEmptyState();
     loadConversations();
 })();

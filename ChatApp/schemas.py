@@ -5,13 +5,14 @@ from datetime import datetime
 
 class IncomingMessage(BaseModel):
     """Payload sent by client to server"""
-    message: str = Field(..., min_length=1, description="Message content")
-    sender_type: str = Field(..., pattern="^(student|mentor)$", description="Sender type")
-    sender_id: int = Field(..., description="Sender user ID")  # changed to int
+    message: str = Field(..., min_length=1, max_length=4000, description="Message content")
+    sender_type: str = Field(..., pattern="^(student|mentor|admin)$", description="Sender type")
+    sender_id: int = Field(..., description="Sender user ID (ignored by server; identity comes from session)")
 
 
 class OutgoingMessage(BaseModel):
     """Payload sent by server to clients"""
+    id: Optional[int] = None
     message: str
     sender_type: str
     sender_id: int  # changed to int

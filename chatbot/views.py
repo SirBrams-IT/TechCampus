@@ -26,7 +26,7 @@ def chatbot_view(request):
     if user.role == "student":
         base_template = "student-main.html"
         context = {"base_template": base_template, "studentinfo": user}
-    elif user.role == "mentor":
+    elif user.role in ("mentor", "admin") or user.is_superuser:
         base_template = "admin_main.html"
         context = {"base_template": base_template, "admininfo": user}
     else:
@@ -96,8 +96,11 @@ def create_conversation(request):
     return JsonResponse({"conversation_id": conv.id, "session_uuid": conv.session_uuid})
 
 
+MAX_MESSAGE_LEN = 4000
+
+
 @login_required
-@csrf_exempt
+@require_POST
 def send_message(request):
     user = request.user
 
@@ -116,6 +119,10 @@ def send_message(request):
 
     if not message_text and not uploaded_file:
         return JsonResponse({"error": "empty message/file"}, status=400)
+    if len(message_text) > MAX_MESSAGE_LEN:
+        return JsonResponse({"error": f"Message too long (max {MAX_MESSAGE_LEN} characters)"}, status=400)
+    if uploaded_file and uploaded_file.size > 10 * 1024 * 1024:
+        return JsonResponse({"error": "File too large (max 10 MB)"}, status=400)
 
     conv = Conversation.objects.filter(session_uuid=session_uuid, user=user).first()
     if not conv:
@@ -143,16 +150,14 @@ def send_message(request):
 
     return JsonResponse({"response": bot_resp, "conversation_id": conv.id, "session_uuid": conv.session_uuid})
 
-@csrf_exempt
 @login_required
+@require_POST
 def clear_chats(request):
-    if request.method != "POST":
-        return JsonResponse({"error": "Invalid method"}, status=400)
 
     try:
         data = json.loads(request.body)
         uuids = data.get("uuids", [])
-        if not uuids:
+        if not isinstance(uuids, list) or not uuids:
             return JsonResponse({"error": "No chats selected"}, status=400)
 
         # FIX: use session_uuid instead of uuid
@@ -164,7 +169,7 @@ def clear_chats(request):
         return JsonResponse({"success": True})
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": "Could not clear chats"}, status=500)
 
 
 

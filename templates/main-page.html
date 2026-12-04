@@ -7,8 +7,8 @@
   <meta name="description" content="{% block meta_description %}SirBrams Tech Virtual Campus offers accessible, hands-on tech courses with real mentors — learn web development, cybersecurity, design, Excel and more.{% endblock %}">
   <meta property="og:title" content="SirBrams Tech Virtual Campus">
   <meta property="og:description" content="Hands-on tech learning with real mentors.">
-  <meta property="og:image" content="{% static 'assets/img/Sirbrams logo.png' %}">
-  <link href="{% static 'assets/img/Sirbrams logo.png' %}" rel="icon">
+  <meta property="og:image" content="{% static 'pwa/icon-512.png' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'assets/img/favicon.svg' %}">
   {% include 'partials/pwa_head.html' %}
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,9 +25,8 @@
   {% with current=request.resolver_match.url_name %}
   <header class="sb-header" id="header1">
     <div class="sb-container sb-nav">
-      <a class="sb-brand" href="{% url 'index' %}" aria-label="SirBrams Tech Virtual Campus — home">
-        <img src="{% static 'assets/img/SirBrams_Logo1.png' %}" alt="SirBrams Tech Virtual Campus logo"  style="max-height: 70px;">
-        <span class="sb-brand__text"><span class="sb-brand__name">SirBrams Tech</span><span class="sb-brand__sub" style="color: #ffd700;">Virtual Campus</span></span>
+      <a class="sb-logo" href="{% url 'index' %}" aria-label="SirBrams Tech Virtual Campus — home">
+        <img src="{% static 'assets/img/logo.svg' %}" alt="SirBrams Tech Virtual Campus" width="190" height="44">
       </a>
       <nav aria-label="Main">
         <ul class="sb-links">
@@ -39,8 +38,12 @@
         </ul>
       </nav>
       <div class="sb-nav__cta">
+        {% if user.is_authenticated %}
+        <a class="sb-btn sb-btn--primary text-white" href="{% url 'post_login_redirect' %}"><span class="bi bi-grid-1x2 me-2"></span> My dashboard</a>
+        {% else %}
         <a class="sb-btn sb-btn--ghost" href="{% url 'login' %}"> <span class="bi bi-lock me-2"></span> Log in</a>
         <a class="sb-btn sb-btn--primary text-white" href="{% url 'register' %}"> <span class="bi bi-person-plus me-2"></span> Get started</a>
+        {% endif %}
       </div>
       <button class="sb-burger" id="sbBurger" type="button" aria-label="Open menu" aria-controls="sbDrawer" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -54,8 +57,12 @@
     <a class="sb-link {% if current == 'courses' %}is-active{% endif %}" href="{% url 'courses' %}"> <span class="bi bi-book me-2"></span> Courses</a>
     <a class="sb-link {% if current == 'contact' %}is-active{% endif %}" href="{% url 'contact' %}"> <span class="bi bi-envelope me-2"></span> Contact</a>
     <div class="sb-drawer__cta">
+      {% if user.is_authenticated %}
+      <a class="sb-btn sb-btn--primary text-white" style="grid-column:1/-1" href="{% url 'post_login_redirect' %}"><span class="bi bi-grid-1x2 me-2"></span> My dashboard</a>
+      {% else %}
       <a class="sb-btn sb-btn--ghost" href="{% url 'login' %}"> <span class="bi bi-lock me-2"></span> Log in</a>
       <a class="sb-btn sb-btn--primary text-white" href="{% url 'register' %}"> <span class="bi bi-person-plus me-2"></span> Register</a>
+      {% endif %}
     </div>
   </div>
   {% endwith %}
@@ -70,9 +77,8 @@
   <footer class="sb-footer" id="footer1">
     <div class="sb-container sb-footer__grid">
       <div>
-        <a class="sb-brand" href="{% url 'index' %}">
-          <img src="{% static 'assets/img/SirBrams_Logo1.png' %}" alt="SirBrams Tech Virtual Campus logo" style="max-height: 70px;">
-          <span class="sb-brand__text"><span class="sb-brand__name">SirBrams Tech</span><span class="sb-brand__sub" style="color: #ffd700;">Virtual Campus</span></span>
+        <a class="sb-logo" href="{% url 'index' %}" aria-label="SirBrams Tech Virtual Campus">
+          <img src="{% static 'assets/img/logo-light.svg' %}" alt="SirBrams Tech Virtual Campus" width="190" height="44">
         </a>
         <p class="sb-tag">Practical tech skills, taught by professionals - from wherever you are.</p>
       </div>
@@ -88,9 +94,9 @@
       <div>
         <h5>Your account</h5>
         <ul>
-          <li><a href="{% url 'register' %}"> <span class="bi bi-person-plus me-2">Create account</span></a></li>
-          <li><a href="{% url 'login' %}"> <span class="bi bi-person me-2">Log in</span></a></li>
-          <li><a href="{% url 'reset-request' %}"> <span class="bi bi-key me-2">Reset password</span></a></li>
+          <li><a href="{% url 'register' %}">Create account</a></li>
+          <li><a href="{% url 'login' %}">Log in</a></li>
+          <li><a href="{% url 'reset-request' %}">Reset password</a></li>
         </ul>
       </div>
       <div>

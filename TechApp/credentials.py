@@ -19,7 +19,7 @@ class MpesaAccessToken:
                 logger.error("❌ M-Pesa credentials are missing or empty")
                 return None
             
-            api_url = 'https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials'
+            api_url = f"{settings.MPESA_BASE_URL}/oauth/v1/generate?grant_type=client_credentials"
             
             logger.info(f"🔑 Requesting access token with key: {consumer_key[:10]}...")
             

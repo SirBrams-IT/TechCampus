@@ -21,7 +21,7 @@ from django.http import HttpResponse, JsonResponse
 from requests.auth import HTTPBasicAuth
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
-from TechApp.credentials import MpesaAccessToken, LipanaMpesaPpassword
+from TechApp.learning_views import student_dashboard_context, mentor_dashboard_context
 from django.shortcuts import  redirect,render, get_object_or_404
 from django.contrib.auth import logout, authenticate
 from django.contrib import messages
@@ -45,6 +45,27 @@ from django.utils.html import strip_tags
 from django.db.models import Sum, Count
 
 logger = logging.getLogger(__name__)
+
+# ---------- Access helpers ----------
+from functools import wraps
+
+
+def mentor_required(view):
+    """Signed-in mentors / admins only."""
+    @wraps(view)
+    @login_required(login_url="login")
+    def wrapper(request, *args, **kwargs):
+        u = request.user
+        if not (u.is_superuser or getattr(u, "role", "") in ("mentor", "admin")):
+            messages.error(request, "Access denied! Mentors only.")
+            return redirect("login")
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+def _owns_course(user, course):
+    return user.is_superuser or course.mentor_id == user.id
+
 
 #home page
 def home(request):
@@ -415,17 +436,14 @@ def student_dashboard(request):
         return redirect("login")
 
     studentinfo = request.user
-
     enrolled_courses = Enrollment.objects.filter(student=studentinfo)
     enrolled_courses_count = enrolled_courses.count()
     active_courses_count = enrolled_courses.filter(status="approved").count()
 
-    mentors = User.objects.filter(role="mentor")
-
-    # ✅ Profile completion progress
+    # Profile completion progress
     profile_percent = studentinfo.profile_completion()
 
-    # ✅ Show modal only once per session
+    # Show the completion nudge only once per session
     show_modal = False
     if not request.session.get("profile_modal_shown", False) and profile_percent < 100:
         show_modal = True
@@ -433,13 +451,13 @@ def student_dashboard(request):
 
     context = {
         'studentinfo': studentinfo,
-        'mentors': mentors,
-        'enrolled_courses': enrolled_courses,
         'enrolled_courses_count': enrolled_courses_count,
         'active_courses_count': active_courses_count,
         'profile_percent': profile_percent,
         'show_modal': show_modal,
+        'suggested': list(Course.objects.exclude(enrollments__student=studentinfo).select_related("mentor").order_by("-created_at")[:3]),
     }
+    context.update(student_dashboard_context(studentinfo))
 
     return render(request, "student_dashboard.html", context)
 
@@ -467,18 +485,16 @@ def admin_dashboard(request):
     start_week = today - timedelta(days=today.weekday())  # Monday of this week
     new_this_week = courses.filter(created_at__date__gte=start_week).count()
 
-    return render(request, "admin_dashboard.html", {
+    ctx = {
         "admininfo": admininfo,
         "member": member,
         "total_students": total_students,
         "new_today": new_today,
         "total_courses": total_courses,
         "new_this_week": new_this_week,
-    })
-
-#courses view page
-def courses(request):
-        return render(request, 'login.html')
+    }
+    ctx.update(mentor_dashboard_context(admininfo))
+    return render(request, "admin_dashboard.html", ctx)
 
 #main page view
 def main(request):
@@ -604,524 +620,6 @@ def delete_account_view(request, id):
     messages.success(request, "Account Deleted Successfully")  # Success message
 
     return redirect('register')
-
-# available courses
-def available_courses(request, user_id):
-    studentinfo = get_object_or_404(User, id=user_id)
-    courses = Course.objects.select_related("mentor").all()
-
-    # get enrolled course IDs for this student
-    enrolled_ids = Enrollment.objects.filter(
-        student=studentinfo
-    ).values_list("course_id", flat=True)
-
-    return render(request, 'available_courses.html', {
-        'studentinfo': studentinfo,
-        'courses': courses,
-        'enrolled_ids': set(enrolled_ids),  # pass set for fast lookup
-    })
-
-
-# Payment form
-def payment(request, user_id, course_id):
-    studentinfo = get_object_or_404(User, id=user_id)
-    course = get_object_or_404(Course, id=course_id)
-
-    # ✅ Check if enrollment already exists
-    existing_enrollment = Enrollment.objects.filter(
-        student=studentinfo, course=course,
-    ).first()
-
-    if existing_enrollment:
-    # Fetch all enrollments for consistency
-       enrollments = Enrollment.objects.filter(student=studentinfo).select_related("course")
-    
-       return render(request, "enrolled_courses.html", {
-        "studentinfo": studentinfo,
-        "enrollments": enrollments,
-        "message": f"You are already enrolled in {course.title}."
-       })
-
-    # If not enrolled, continue to payment page
-    return render(request, "payment.html", {
-        "studentinfo": studentinfo,
-        "course": course,
-        "user_id": user_id,
-        "course_id": course_id
-    })
-
-def enrolled_courses(request, user_id):
-    studentinfo = get_object_or_404(User, id=user_id)
-
-    # ✅ Ensure only the logged-in student can access this
-    if request.user.id != studentinfo.id or request.user.role != "student":
-        messages.error(request, "Access denied! Only students can access this page.")
-        return redirect("login")
-
-    # ✅ Show all enrollments related to this student
-    enrollments = Enrollment.objects.filter(
-        student=studentinfo
-    ).select_related("course").order_by('-id')
-    
-    # ✅ Get Nairobi timezone
-    nairobi_tz = pytz.timezone('Africa/Nairobi')
-    
-    # ✅ Add formatted dates to each enrollment
-    for enrollment in enrollments:
-        # Convert created_at to Nairobi timezone
-        if enrollment.created_at:
-            # If the datetime is naive, make it aware (assume UTC)
-            if not timezone.is_aware(enrollment.created_at):
-                created_at_aware = timezone.make_aware(enrollment.created_at, timezone.utc)
-            else:
-                created_at_aware = enrollment.created_at
-            
-            # Convert to Nairobi timezone
-            nairobi_time = created_at_aware.astimezone(nairobi_tz)
-            
-            # Add formatted dates to the enrollment object
-            enrollment.nairobi_date = nairobi_time.strftime("%Y-%m-%d %H:%M")
-            enrollment.nairobi_date_full = nairobi_time.strftime("%B %d, %Y at %H:%M")
-            enrollment.nairobi_date_short = nairobi_time.strftime("%d/%m/%Y")
-    
-    # ✅ Get current Nairobi time for display
-    current_nairobi = timezone.now().astimezone(nairobi_tz)
-    current_nairobi_str = current_nairobi.strftime("%Y-%m-%d %H:%M")
-
-    return render(request, 'enrolled_courses.html', {
-        'studentinfo': studentinfo,
-        'enrollments': enrollments,
-        'current_nairobi': current_nairobi_str,
-    })
-
-#learning view
-def learning(request, student_id, course_id):
-    student = get_object_or_404(User, id=student_id)
-    course = get_object_or_404(Course, id=course_id)
-
-    # ✅ Ensure the logged-in user matches the student and has a student role
-    if request.user.id != student.id or request.user.role != "student":
-        messages.error(request, "Access denied! Only students can access this page.")
-        return redirect("login")
-
-    # ✅ Check for approved enrollment
-    enrollment = Enrollment.objects.filter(
-        student=student, course=course, status="approved"
-    ).first()
-
-    if not enrollment:
-        return render(request, "available_courses.html", {
-            "course": course, 
-            "student": student
-        })
-
-    # ✅ Prefetch related module data
-    modules = course.modules.prefetch_related("topics__subtopics", "lessons").all()
-
-    # Calculate progress per module
-    for module in modules:
-        total_lessons = module.lessons.count()
-        completed_lessons = LessonProgress.objects.filter(
-            lesson__module=module,
-            student=student,
-            completed=True
-        ).count()
-
-        module.progress_percentage = (
-            (completed_lessons / total_lessons * 100) if total_lessons > 0 else 0
-        )
-        module.is_completed = completed_lessons == total_lessons
-        module.is_accessible = True  # Optional: lock logic later
-
-        # ✅ Attach lesson-level progress
-        for lesson in module.lessons.all():
-            progress = LessonProgress.objects.filter(
-                lesson=lesson, student=student, completed=True
-            ).exists()
-            lesson.is_completed = progress
-            lesson.is_accessible = True
-            lesson.is_current = False  # Add logic later if needed
-
-    # ✅ Course-level progress
-    total_modules = modules.count()
-    completed_modules = sum(1 for m in modules if m.is_completed)
-    enrollment.progress_percentage = (
-        (completed_modules / total_modules * 100) if total_modules > 0 else 0
-    )
-    enrollment.completed_modules_count = completed_modules
-
-    return render(request, "learning_page.html", {
-        "student": student,
-        "studentinfo": student,
-        "course": course,
-        "modules": modules,
-        "enrollment": enrollment,
-    })
-
-# STK push - Add more logging
-def stk(request, user_id, course_id):
-    student = get_object_or_404(User, id=user_id)
-    course = get_object_or_404(Course, id=course_id)
-
-    if request.method == "POST":
-        phone = request.POST.get("phone")
-        amount = int(float(course.amount)) if course.amount else 1
-        
-        logger.info(f"=== STK PUSH INITIATED ===")
-        logger.info(f"Student: {student.id}, Course: {course.id}, Amount: {amount}, Phone: {phone}")
-
-        # Get access token
-        access_token = MpesaAccessToken.get_access_token()
-        
-        if not access_token:
-            error_msg = "Failed to get M-Pesa access token. Check your credentials."
-            logger.error(error_msg)
-            
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'error': error_msg}, status=500)
-            else:
-                messages.error(request, error_msg)
-                return redirect("payment", user_id=student.id, course_id=course.id)
-
-        # Get password details
-        password_data = LipanaMpesaPpassword.get_password()
-        if not password_data:
-            error_msg = "Failed to generate M-Pesa password."
-            logger.error(error_msg)
-            
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'error': error_msg}, status=500)
-            else:
-                messages.error(request, error_msg)
-                return redirect("payment", user_id=student.id, course_id=course.id)
-
-        # Build callback                      
-
-        if settings.DEBUG:
-            callback_url = f"http://localhost:8000/mpesa/callback/?student_id={student.id}&course_id={course.id}"
-        else:
-            callback_url = f"https://techcampus-r82w.onrender.com/mpesa/callback/?student_id={student.id}&course_id={course.id}"
-
-        api_url = "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest"
-        headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
-
-        payment_request = {
-            "BusinessShortCode": password_data['business_shortcode'],
-            "Password": password_data['password'],
-            "Timestamp": password_data['timestamp'],
-            "TransactionType": "CustomerPayBillOnline",
-            "Amount": amount,
-            "PartyA": phone,
-            "PartyB": password_data['business_shortcode'],
-            "PhoneNumber": phone,
-            "CallBackURL": callback_url,
-            "AccountReference": f"SirBrams Tech Virtual Campus.For Name: {student.name}| Student No: {student.student_number} | Course: {course.title}",
-            "TransactionDesc": f"Payment for {course.title}-{course.code}",
-        }
-
-        logger.info(f"Payment request prepared for phone: {phone}")
-
-        try:
-            response = requests.post(api_url, json=payment_request, headers=headers, timeout=30)
-            logger.info(f"STK Push HTTP Status: {response.status_code}")
-            
-            # Check if response is valid JSON
-            try:
-                response_data = response.json()
-                logger.info(f"STK Push API Response: {response_data}")
-            except json.JSONDecodeError:
-                logger.error(f"Invalid JSON response: {response.text}")
-                error_msg = "Invalid response from M-Pesa. Please try again."
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({'error': error_msg}, status=500)
-                else:
-                    messages.error(request, error_msg)
-                return redirect("payment", user_id=student.id, course_id=course.id)
-
-            # ✅ FIXED: Properly check for success
-            checkout_id = response_data.get("CheckoutRequestID") or response_data.get("checkoutRequestID")
-            response_code = response_data.get("ResponseCode") or response_data.get("responseCode")
-            response_description = response_data.get('ResponseDescription') or response_data.get('responseDescription') or ''
-            error_message = response_data.get('errorMessage') or response_data.get('error_message') or ''
-
-            # ✅ SUCCESS CONDITIONS: ResponseCode 0 OR success message
-            is_success = (
-                response_code == 0 or 
-                "success" in response_description.lower() or
-                "request accepted for processing" in response_description.lower()
-            )
-
-            if is_success and checkout_id:
-                # Store session data
-                request.session["checkout_id"] = checkout_id
-                request.session["stk_student_id"] = user_id
-                request.session["stk_course_id"] = course_id
-                request.session["stk_timestamp"] = str(timezone.now())
-                request.session["stk_phone"] = phone
-                request.session["stk_amount"] = amount
-                
-                logger.info(f"✅ STK Push Successful - CheckoutID: {checkout_id}")
-                logger.info(f"✅ Response Description: {response_description}")
-                
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({
-                        'success': 'Payment initiated successfully! Check your phone to complete the payment.',
-                        'redirect_url': reverse('payment_status', kwargs={'user_id': user_id, 'course_id': course_id})
-                    })
-                else:
-                    return redirect("payment_status", user_id=user_id, course_id=course_id)
-            else:
-                # ✅ IMPROVED ERROR HANDLING
-                logger.error(f"❌ STK Push Failed")
-                logger.error(f"❌ Response Code: {response_code}")
-                logger.error(f"❌ Response Description: {response_description}")
-                logger.error(f"❌ Error Message: {error_message}")
-                logger.error(f"❌ Full response: {response_data}")
-                
-                # User-friendly error messages
-                if "insufficient" in error_message.lower() or "insufficient" in response_description.lower():
-                    user_error_msg = "Insufficient balance in your M-Pesa account."
-                elif "timeout" in error_message.lower():
-                    user_error_msg = "Payment request timed out. Please try again."
-                elif "invalid" in error_message.lower() or "invalid" in response_description.lower():
-                    user_error_msg = "Invalid phone number or transaction details."
-                elif "cancelled" in error_message.lower() or "cancelled" in response_description.lower():
-                    user_error_msg = "Payment was cancelled. Please try again."
-                else:
-                    user_error_msg = f"Payment initiation failed: {response_description or error_message or 'Unknown error'}"
-                
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({'error': user_error_msg}, status=400)
-                else:
-                    messages.error(request, user_error_msg)
-                
-        except requests.exceptions.Timeout:
-            logger.error("❌ STK Push request timed out")
-            error_msg = "Payment request timed out. Please try again."
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'error': error_msg}, status=500)
-            else:
-                messages.error(request, error_msg)
-                
-        except requests.exceptions.ConnectionError:
-            logger.error("❌ STK Push connection error")
-            error_msg = "Network connection error. Please check your internet and try again."
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'error': error_msg}, status=500)
-            else:
-                messages.error(request, error_msg)
-                
-        except Exception as e:
-            logger.error(f"❌ STK Push Exception: {str(e)}")
-            error_msg = "An unexpected error occurred. Please try again."
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'error': error_msg}, status=500)
-            else:
-                messages.error(request, error_msg)
-
-        return redirect("payment", user_id=student.id, course_id=course.id)
-
-    return render(request, "payment.html", {"student": student, "course": course})
-
-#payment status
-def payment_status(request, user_id, course_id):
-    studentinfo = get_object_or_404(User, id=user_id)
-    course = get_object_or_404(Course, id=course_id)
-    
-    # Pass debug mode to template
-    debug = settings.DEBUG
-
-    return render(request, "payment_status.html", {
-        "studentinfo": studentinfo,
-        "user_id": studentinfo.id,
-        "course": course,
-        "course_id": course.id,
-        "checkout_id": request.session.get("checkout_id"),
-        "debug": debug,  # Pass debug flag to template
-    })
-
-#check payment status
-def check_payment_status(request, user_id, course_id, checkout_id):
-    """Check payment status with multiple verification methods"""
-    logger.info(f"=== STATUS CHECK ===")
-    logger.info(f"User: {user_id}, Course: {course_id}, Checkout: {checkout_id}")
-    
-    student = get_object_or_404(User, id=user_id)
-    course = get_object_or_404(Course, id=course_id)
-
-    # Method 1: Check Enrollment by checkout_id (primary method)
-    enrollment = Enrollment.objects.filter(
-        checkout_request_id=checkout_id,
-        status__in=["paid", "approved", "paid_pending_approval"]
-    ).first()
-    
-    if enrollment:
-        logger.info(f"✅ Enrollment found via checkout_id - SUCCESS: {enrollment.id}")
-        return JsonResponse({"status": "success", "enrollment_id": enrollment.id})
-
-    # Method 2: Check Enrollment by student/course (fallback)
-    enrollment = Enrollment.objects.filter(
-        student=student,
-        course=course,
-        status__in=["paid", "approved", "paid_pending_approval"]
-    ).first()
-    
-    if enrollment:
-        logger.info(f"✅ Enrollment found via student/course - SUCCESS: {enrollment.id}")
-        # Update with checkout_id if missing
-        if not enrollment.checkout_request_id:
-            enrollment.checkout_request_id = checkout_id
-            enrollment.save()
-        return JsonResponse({"status": "success", "enrollment_id": enrollment.id})
-
-    # Method 3: Local testing - auto-complete after 30 seconds
-    if settings.DEBUG:
-        stk_timestamp = request.session.get("stk_timestamp")
-        if stk_timestamp:
-            try:
-                stk_time = timezone.datetime.fromisoformat(stk_timestamp)
-                elapsed = timezone.now() - stk_time
-                
-                if elapsed.total_seconds() > 30:
-                    logger.info("🧪 LOCAL TESTING: Auto-completing payment after 30 seconds")
-                    enrollment, created = Enrollment.objects.update_or_create(
-                        student=student,
-                        course=course,
-                        defaults={
-                            "mentor_name": getattr(course.mentor, 'name', '') if hasattr(course, 'mentor') and course.mentor else "",
-                            "student_name": student.name,
-                            "course_title": course.title,
-                            "course_code": course.code,
-                            "amount": course.amount,
-                            "duration": getattr(course, 'duration', ''),
-                            "checkout_request_id": checkout_id,
-                            "status": "paid",
-                        }
-                    )
-                    logger.info(f"🧪 Enrollment {'created' if created else 'updated'}: {enrollment.id}")
-                    return JsonResponse({"status": "success", "enrollment_id": enrollment.id, "debug": True})
-            except Exception as e:
-                logger.error(f"Local testing error: {e}")
-
-    # Method 4: Check if payment was recently made (within last 10 minutes)
-    recent_enrollment = Enrollment.objects.filter(
-        student=student,
-        course=course,
-        created_at__gte=timezone.now() - timezone.timedelta(minutes=10)
-    ).first()
-    
-    if recent_enrollment:
-        logger.info(f"🕒 Recent enrollment found - marking as paid: {recent_enrollment.id}")
-        recent_enrollment.status = "paid"
-        recent_enrollment.checkout_request_id = checkout_id
-        recent_enrollment.save()
-        return JsonResponse({"status": "success", "enrollment_id": recent_enrollment.id})
-
-    logger.info("⏳ Payment still pending")
-    return JsonResponse({"status": "pending"})
-
-
-#mpesa_callback view
-from django.core.mail import send_mail
-from django.conf import settings
-
-@csrf_exempt
-def mpesa_callback(request):
-    """Process M-Pesa callback"""
-    logger.info("=== MPESA CALLBACK RECEIVED ===")
-    
-    try:
-        payload = json.loads(request.body.decode('utf-8'))
-        logger.info(f"Callback payload: {json.dumps(payload, indent=2)}")
-        
-        stk_callback = payload.get('Body', {}).get('stkCallback', {})
-        checkout_id = stk_callback.get('CheckoutRequestID')
-        result_code = stk_callback.get('ResultCode', 1)
-        result_desc = stk_callback.get('ResultDesc', '')
-        
-        logger.info(f"Callback - CheckoutID: {checkout_id}, ResultCode: {result_code}, Desc: {result_desc}")
-        
-        # Get student/course from query params or AccountReference
-        student_id = request.GET.get('student_id')
-        course_id = request.GET.get('course_id')
-        
-        if not student_id or not course_id:
-            items = stk_callback.get('CallbackMetadata', {}).get('Item', [])
-            for item in items:
-                if item.get('Name') == 'AccountReference':
-                    account_ref = item.get('Value', '')
-                    if '|' in account_ref:
-                        student_id, course_id = account_ref.split('|')
-                        break
-        
-        if student_id and course_id:
-            student = User.objects.get(id=int(student_id))
-            course = Course.objects.get(id=int(course_id))
-            
-            if result_code == 0:
-                items = stk_callback.get('CallbackMetadata', {}).get('Item', [])
-                mpesa_receipt = None
-                amount = None
-                
-                for item in items:
-                    if item.get('Name') == 'MpesaReceiptNumber':
-                        mpesa_receipt = item.get('Value')
-                    elif item.get('Name') == 'Amount':
-                        amount = item.get('Value')
-                
-                enrollment, created = Enrollment.objects.update_or_create(
-                    student=student,
-                    course=course,
-                    defaults={
-                        "mentor_name": getattr(course.mentor, 'name', '') if course.mentor else "",
-                        "student_name": student.name,
-                        "course_title": course.title,
-                        "course_code": course.code,
-                        "amount": amount or course.amount,
-                        "duration": getattr(course, 'duration', ''),
-                        "checkout_request_id": checkout_id,
-                        "transaction_code": mpesa_receipt or "",
-                        "status": "paid",
-                    }
-                )
-                logger.info(f"✅ Enrollment {'created' if created else 'updated'}: {enrollment.id}")
-
-                # ✅ Send Email Notifications
-                subject = f"Payment Successful - {course.title}"
-                student_message = (
-                    f"Hello {student.name},\n\n"
-                    f"Your payment of KES {amount} for '{course.title}' was successful. "
-                    f"Receipt No: {mpesa_receipt}.\n\n"
-                    "You are now enrolled. Wait for Mentor to Approve. 🎉\n\n"
-                    "Best regards,\nSirBrams Tech Virtual Campus"
-                )
-                mentor_message = (
-                    f"Hello {course.mentor.name if course.mentor else 'Mentor'},\n\n"
-                    f"{student.name} has successfully enrolled in '{course.title}'.\n"
-                    f"Payment Receipt: {mpesa_receipt}, Amount: KES {amount}.\n\n"
-                    "Please check your dashboard to approve the course.\n\n"
-                    "Best regards,\nSirBrams Tech Virtual Campus"
-                )
-
-                try:
-                    # Send to student
-                    if student.email:
-                        send_mail(subject, student_message, settings.DEFAULT_FROM_EMAIL, [student.email])
-                    
-                    # Send to mentor (if email exists)
-                    if getattr(course.mentor, 'email', None):
-                        send_mail(subject, mentor_message, settings.DEFAULT_FROM_EMAIL, [course.mentor.email])
-                except Exception as e:
-                    logger.error(f"❌ Email sending failed: {e}")
-
-            else:
-                logger.warning(f"❌ Payment failed: {result_desc}")
-        
-        return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
-        
-    except Exception as e:
-        logger.error(f"❌ Callback error: {str(e)}")
-        return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"})
 
 # Receipts
 def enrollment_receipt(request, enrollment_id):
@@ -1421,8 +919,12 @@ def manage_enrollments(request):
     return render(request, "manage_enrollments.html", context)
 
 # ✅ Approve Enrollment
+@mentor_required
 def approve_enrollment(request, enrollment_id):
     enrollment = get_object_or_404(Enrollment, id=enrollment_id)
+    if not _owns_course(request.user, enrollment.course):
+        messages.error(request, "You can only manage enrolments for your own courses.")
+        return redirect("manage_enrollments")
     enrollment.status = "approved"
     enrollment.save()
 
@@ -1441,8 +943,12 @@ def approve_enrollment(request, enrollment_id):
 
 
 # ✅ Reject Enrollment
+@mentor_required
 def reject_enrollment(request, enrollment_id):
     enrollment = get_object_or_404(Enrollment, id=enrollment_id)
+    if not _owns_course(request.user, enrollment.course):
+        messages.error(request, "You can only manage enrolments for your own courses.")
+        return redirect("manage_enrollments")
     enrollment.status = "rejected"
     enrollment.save()
 
@@ -1855,8 +1361,12 @@ def course_list(request):
     courses = Course.objects.all()
     return render(request, 'course_list.html', {'courses': courses})
 
+@mentor_required
 def mentor_courses(request, user_id):
     admininfo = get_object_or_404(User, id=user_id)
+    if admininfo.id != request.user.id and not request.user.is_superuser:
+        messages.error(request, "You can only open your own courses.")
+        return redirect("mentor_courses", user_id=request.user.id)
     courses = Course.objects.filter(mentor=admininfo)
 
     if request.method == "POST" and "add_course" in request.POST:
@@ -1879,8 +1389,11 @@ def mentor_courses(request, user_id):
     })
 
 # Add a new course
+@mentor_required
 def add_course(request, user_id):
     admininfo = get_object_or_404(User, id=user_id)
+    if admininfo.id != request.user.id and not request.user.is_superuser:
+        return redirect("add_course", user_id=request.user.id)
 
     if request.method == "POST":
         form = CourseForm(request.POST, request.FILES)
@@ -1904,6 +1417,7 @@ from django.urls import reverse
 from django.db import transaction
 from django.http import HttpResponseRedirect
 
+@mentor_required
 @transaction.atomic
 def add_module(request):
     if request.method != "POST":
@@ -1915,6 +1429,9 @@ def add_module(request):
     topics = [t.strip() for t in request.POST.getlist("topics[]") if t.strip()]
 
     course = get_object_or_404(Course, id=course_id)
+    if not _owns_course(request.user, course):
+        messages.error(request, "You can only add modules to your own courses.")
+        return redirect("mentor_courses", user_id=request.user.id)
 
     if not module_title or not topics:
         messages.error(request, "❌ Please fill in all required fields.")
@@ -1989,8 +1506,12 @@ def course_modules_view(request, course_id):
         'modules': modules
     })
 
+@mentor_required
 def add_lesson(request, module_id):
     module = get_object_or_404(Module, id=module_id)
+    if not _owns_course(request.user, module.course):
+        messages.error(request, "You can only add lessons to your own courses.")
+        return redirect("mentor_courses", user_id=request.user.id)
 
     if request.method == "POST":
         form = LessonForm(request.POST, request.FILES)
@@ -2069,8 +1590,13 @@ from django.shortcuts import get_object_or_404
 from cloudinary.utils import cloudinary_url
 from .models import Lesson
 
+@login_required(login_url="login")
 def download_note(request, lesson_id):
-    lesson = get_object_or_404(Lesson, id=lesson_id)
+    lesson = get_object_or_404(Lesson.objects.select_related("module__course"), id=lesson_id)
+    course = lesson.module.course
+    u = request.user
+    if not (_owns_course(u, course) or Enrollment.objects.filter(student=u, course=course, status="approved").exists()):
+        return HttpResponse("You need an approved enrolment to download this file.", status=403)
 
     if not lesson.notes:
         return HttpResponse("No notes available.", status=404)
@@ -2371,10 +1897,5 @@ def contact_message(request):
 
 #notifications
 def latest_messages(request):
-    messages_count = Contact.objects.count()  # or filter for unread if you track it
-    latest_messages = Contact.objects.order_by('-created_at')[:5]
-    return {
-        'messages_count': messages_count,
-        'latest_messages': latest_messages,
-    }
-
+    """Old URL kept; the website inbox now lives at contact_messages."""
+    return redirect("contact_messages")

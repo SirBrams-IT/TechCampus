@@ -395,3 +395,43 @@ a.sb-card, .sb-card--hover:hover { color: inherit; }
   .sb-reveal { opacity: 1; transform: none; transition: none; }
   .sb-chip, .sb-topbar span, .sb-btn.is-loading::after { animation: none; }
 }
+
+/* ---------- Logo (SVG lockup) ---------- */
+.sb-logo { display: inline-flex; align-items: center; line-height: 0; }
+.sb-logo img { height: 44px; width: auto; display: block; }
+@media (max-width: 575.98px) { .sb-logo img { height: 38px; } }
+.sb-footer .sb-logo img { height: 48px; }
+
+/* ---------- Home: "fresh courses" + head row ---------- */
+.sb-head--row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
+.sb-coursecard .sb-course__thumb { position: relative; display: grid; }
+.sb-new { position: absolute; top: .7rem; left: .7rem; background: var(--sb-gold); color: var(--sb-navy); font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: .28rem .6rem; border-radius: 999px; box-shadow: 0 4px 10px -4px rgba(0,0,0,.35); }
+
+/* ---------- Courses catalogue + detail ---------- */
+.sb-filter { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; max-width: 760px; }
+.sb-filter__search { position: relative; flex: 1 1 260px; margin: 0; }
+.sb-filter__search svg { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--sb-muted); }
+.sb-filter input[type=search], .sb-filter select { height: 48px; border-radius: 12px; border: 1.5px solid var(--sb-line); background: #fff; padding: 0 1rem; font-size: .95rem; color: var(--sb-ink); }
+.sb-filter input[type=search] { width: 100%; padding-left: 2.6rem; }
+.sb-filter input:focus, .sb-filter select:focus { outline: 0; border-color: var(--sb-navy); box-shadow: 0 0 0 4px rgba(0, 0, 128, .12); }
+.sb-muted-line { color: var(--sb-muted); margin-bottom: 1rem; }
+.sb-facts { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .8rem; color: var(--sb-muted); font-weight: 500; }
+.sb-facts i { margin-right: .3rem; color: var(--sb-navy); }
+.sb-facts--lg { font-size: .92rem; gap: .5rem 1.4rem; color: var(--sb-ink-2); margin-top: 1.2rem; }
+.sb-pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 2rem; color: var(--sb-muted); font-weight: 600; font-size: .9rem; }
+.sb-crumbs { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .85rem; color: var(--sb-muted); margin-bottom: 1rem; }
+.sb-crumbs a { color: var(--sb-muted); } .sb-crumbs a:hover { color: var(--sb-navy); } .sb-crumbs b { color: var(--sb-ink); font-weight: 600; }
+.sb-detail { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+@media (max-width: 991.98px) { .sb-detail { grid-template-columns: 1fr; } }
+.sb-buy { position: sticky; top: calc(var(--sb-nav-h) + 1rem); height: auto; box-shadow: var(--sb-shadow); }
+@media (max-width: 991.98px) { .sb-buy { position: static; } }
+.sb-incl { list-style: none; margin: 1.2rem 0 0; padding: 1.1rem 0 0; border-top: 1px solid var(--sb-line); display: grid; gap: .6rem; font-size: .9rem; }
+.sb-incl i { color: var(--sb-emerald-700); margin-right: .5rem; }
+.sb-prose { color: var(--sb-ink-2); max-width: 70ch; }
+.sb-syllabus { border: 1px solid var(--sb-line); border-radius: var(--sb-radius); background: #fff; overflow: hidden; margin-top: 1rem; }
+.sb-syllabus details + details { border-top: 1px solid var(--sb-line); }
+.sb-syllabus summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem; font-weight: 700; color: var(--sb-ink); }
+.sb-syllabus summary::-webkit-details-marker { display: none; }
+.sb-syllabus summary small { color: var(--sb-muted); font-weight: 600; }
+.sb-syllabus ul { list-style: none; margin: 0; padding: 0 1.2rem 1rem; display: grid; gap: .5rem; font-size: .92rem; }
+.sb-syllabus li i { color: var(--sb-navy); margin-right: .6rem; }

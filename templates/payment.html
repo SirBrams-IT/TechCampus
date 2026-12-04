@@ -1,254 +1,45 @@
 {% extends 'student-main.html' %}
-{% load static %}
+{% load sb_tags %}
+{% block title %}Checkout | {{ course.title }}{% endblock %}
 {% block content %}
-
-<div id="mpesa-payment-container">
-    <img src="{% static 'assets/img/mpesa.png' %}" alt="mpesa" style="width: 100%">
-    <h3 class="text-secondary"> Payment for: <b class="text-primary">{{course.code}} </b></h3>
-    
-    <!-- Messages Container -->
-    <div id="message-container"></div>
-    
-    <form action="{% url 'stk' user_id course_id %}" method="POST" id="mpesa-payment-form">
-        {% csrf_token %}
-        <!-- Phone Number -->
-        <div class="form-group">
-            <label for="phone">Phone Number:</label>
-            <input
-                type="text"
-                id="phone"
-                name="phone"
-                value="254"
-                class="form-control"
-                placeholder="Enter M-Pesa phone number"
-                required>
-        </div>
-
-        <!-- Amount -->
-        <div class="form-group">
-            <label for="amount">Amount (KES):</label>
-            <input
-                type="number"
-                id="amount"
-                name="amount"
-                class="form-control"
-                value="{{ course.amount }}"
-                readonly>
-        </div>
-
-        <!-- Submit Button -->
-        <button type="submit" class="btn btn-success" id="pay-button">
-            <span id="button-text">Pay Now</span>
-            <div id="button-spinner" class="spinner-border spinner-border-sm" role="status" style="display: none;">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-        </button>
-    </form>
+<div class="ap-head"><div><div class="ap-crumb"><a href="{% url 'available_courses' user_id %}">Courses</a><span>/</span>Checkout</div><h1>Complete your enrolment</h1></div></div>
+<ol class="ap-steps mb-4" style="max-width:560px"><li class="is-done" data-n="1">Choose course</li><li class="is-now" data-n="2">Pay</li><li data-n="3">Mentor approval</li><li data-n="4">Start learning</li></ol>
+<div class="ap-pay">
+  <form class="ap-card" method="post" action="{% url 'payment_start' user_id course_id %}" data-busy id="payForm">
+    {% csrf_token %}
+    <h3 class="ap-card__title mb-3">Choose how to pay</h3>
+    {% if pending_payment %}<div class="alert alert-warning small">You have a payment in progress. <a href="{% url 'payment_status' user_id course_id %}?ref={{ pending_payment.reference }}">Check its status</a> before paying again.</div>{% endif %}
+    {% if providers %}
+    <div class="ap-providers">
+      {% for p in providers %}
+      <label class="ap-provider"><input type="radio" name="provider" value="{{ p.key }}" data-phone="{% if p.needs_phone %}1{% endif %}" {% if forloop.first %}checked{% endif %}>
+        <span class="ap-provider__ic"><i class="bi {{ p.icon }}"></i></span>
+        <span><b>{{ p.label }}</b><small>{{ p.blurb }}</small>{% if p.methods %}<small style="display:block;margin-top:.15rem">{{ p.methods|join:" · " }}</small>{% endif %}</span>
+        <span class="ap-provider__tick"></span></label>
+      {% endfor %}
+    </div>
+    <div class="ap-field mt-3" id="phoneBox"><label for="phone">M-Pesa phone number</label>
+      <input class="form-control" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" value="{{ default_phone }}">
+      <div class="ap-hint">You'll get a prompt on this number. Use 07…, 01… or 254….</div></div>
+    <button class="btn btn-primary btn-lg w-100 mt-3" type="submit">Pay KES {{ course.amount|money }}</button>
+    <div class="ap-secure"><i class="bi bi-shield-lock"></i> Payments are processed securely. We never see your card or PIN.</div>
+    {% else %}<div class="alert alert-danger mb-0">No payment method is available right now. Please try again later or contact support.</div>{% endif %}
+  </form>
+  <aside class="ap-card ap-summary">
+    <h3 class="ap-card__title mb-3">Order summary</h3>
+    <b>{{ course.title }}</b><div class="small text-muted mb-3">{{ course.mentor.name|default:course.mentor.username }} · {{ course.duration }}</div>
+    <dl><dt>Course fee</dt><dd>KES {{ course.amount|money }}</dd><dt class="ap-total">Total</dt><dd class="ap-total"><b>KES {{ course.amount|money }}</b></dd></dl>
+    <p class="small text-muted mt-3 mb-0">After payment your mentor approves your place, then lessons and assignments unlock.</p>
+  </aside>
 </div>
-
-<style>
-    #mpesa-payment-container {
-        max-width: 400px;
-        margin-top: 40px ;
-        background: white;
-        padding: 20px;
-        border-radius: 20px;
-        box-shadow: 0 2px 4px green;
-    }
-
-    #mpesa-payment-container h1 {
-        text-align: center;
-        margin-bottom: 20px;
-    }
-
-    #mpesa-payment-container .form-group {
-        margin-bottom: 15px;
-    }
-
-    #mpesa-payment-container label {
-        font-size: 14px;
-        color: #333;
-    }
-
-    #mpesa-payment-container .form-control {
-        width: 100%;
-        padding: 10px;
-        font-size: 14px;
-        margin-top: 5px;
-        border: 1px solid #ddd;
-        border-radius: 5px;
-    }
-
-    #mpesa-payment-container .btn {
-        width: 100%;
-        padding: 10px;
-        font-size: 16px;
-        color: #fff;
-        background-color: #28a745;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-    }
-
-    #mpesa-payment-container .btn:hover {
-        background-color: #218838;
-    }
-
-    #mpesa-payment-container .btn:disabled {
-        background-color: #6c757d;
-        cursor: not-allowed;
-    }
-
-    .alert {
-        padding: 12px;
-        margin-bottom: 15px;
-        border-radius: 5px;
-    }
-
-    .alert-success {
-        background-color: #d4edda;
-        color: #155724;
-        border: 1px solid #c3e6cb;
-    }
-
-    .alert-error {
-        background-color: #f8d7da;
-        color: #721c24;
-        border: 1px solid #f5c6cb;
-    }
-
-    .alert-info {
-        background-color: #d1ecf1;
-        color: #0c5460;
-        border: 1px solid #bee5eb;
-    }
-</style>
-
+{% endblock %}
+{% block extra_js %}
 <script>
-document.getElementById('mpesa-payment-form').addEventListener('submit', function(e) {
-    e.preventDefault(); // Prevent normal form submission
-    
-    const form = e.target;
-    const button = document.getElementById('pay-button');
-    const buttonText = document.getElementById('button-text');
-    const spinner = document.getElementById('button-spinner');
-    const messageContainer = document.getElementById('message-container');
-    
-    // Clear previous messages
-    messageContainer.innerHTML = '';
-    
-    // Show loading state
-    button.disabled = true;
-    buttonText.textContent = 'Processing...';
-    spinner.style.display = 'inline-block';
-    
-    // Get form data
-    const formData = new FormData(form);
-    
-    // Submit via AJAX
-    fetch(form.action, {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    })
-    .then(response => {
-        // First, check if it's a redirect
-        if (response.redirected) {
-            // If it's a redirect, follow it immediately
-            window.location.href = response.url;
-            return;
-        }
-        // Check if response is JSON
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-            return response.json();
-        } else {
-            // If not JSON, it might be HTML (error page)
-            throw new Error('Invalid response from server');
-        }
-    })
-    .then(data => {
-        if (data) {
-            if (data.redirect_url) {
-                // Redirect to payment status page
-                showMessage('✅ Payment initiated successfully! Redirecting...', 'success');
-                setTimeout(() => {
-                    window.location.href = data.redirect_url;
-                }, 1500);
-            } else if (data.success) {
-                // Show success message and redirect
-                showMessage('✅ ' + data.success, 'success');
-                setTimeout(() => {
-                    if (data.redirect_url) {
-                        window.location.href = data.redirect_url;
-                    } else {
-                        // Fallback redirect
-                        window.location.href = "{% url 'payment_status' user_id course_id %}";
-                    }
-                }, 2000);
-            } else if (data.error) {
-                // Show error message
-                showMessage('❌ ' + data.error, 'error');
-                // Reset button
-                resetButton();
-            } else {
-                // Unknown response format
-                showMessage('❌ Unexpected response from server', 'error');
-                resetButton();
-            }
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        showMessage('❌ An error occurred. Please try again.', 'error');
-        resetButton();
-    });
-    
-    function resetButton() {
-        button.disabled = false;
-        buttonText.textContent = 'Pay Now';
-        spinner.style.display = 'none';
-    }
-});
-
-function showMessage(message, type) {
-    const messageContainer = document.getElementById('message-container');
-    const alertClass = type === 'error' ? 'alert-error' : 
-                      type === 'success' ? 'alert-success' : 'alert-info';
-    
-    messageContainer.innerHTML = `
-        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    `;
-    
-    // Auto-dismiss after 5 seconds for success messages
-    if (type === 'success') {
-        setTimeout(() => {
-            const alert = messageContainer.querySelector('.alert');
-            if (alert) {
-                alert.remove();
-            }
-        }, 5000);
-    }
-}
-
-// Check if there are Django messages and display them
-document.addEventListener('DOMContentLoaded', function() {
-    {% if messages %}
-        {% for message in messages %}
-            showMessage("{{ message }}", "{% if message.tags %}{{ message.tags }}{% else %}info{% endif %}");
-        {% endfor %}
-    {% endif %}
-});
+(function(){
+  var f=document.getElementById('payForm'); if(!f) return;
+  var box=document.getElementById('phoneBox');
+  function sync(){var r=f.querySelector('input[name=provider]:checked'); var need=r&&r.dataset.phone==='1'; if(box){box.style.display=need?'':'none'; var i=box.querySelector('input'); i.required=need;}}
+  f.addEventListener('change',sync); sync();
+})();
 </script>
-
-<br><br><br>
 {% endblock %}

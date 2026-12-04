@@ -1,5 +1,5 @@
 {% extends 'main-page.html' %}
-{% load static %}
+{% load static sb_tags %}
 {% block body %}
 
 <!-- HERO -->
@@ -8,7 +8,7 @@
     <div>
       <span class="sb-eyebrow"><i></i> Online tech school · Nairobi, Kenya</span>
       <h1>Learn tech skills that are relevant to your career.</h1>
-      <p class="sb-lead">Practical courses taught by professionals who deliver real-world knowledge. Learn at your own pace, from your phone or laptop, and pay simply with M-Pesa.</p>
+      <p class="sb-lead">Practical courses taught by professionals who deliver real-world knowledge. Learn at your own pace, from your phone or laptop, and pay simply with M-Pesa, card or mobile money.</p>
       <div class="sb-hero__actions">
         <a class="sb-btn sb-btn--primary sb-btn--lg text-white" href="{% url 'register' %}">Start learning today <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="sb-btn sb-btn--ghost sb-btn--lg" href="{% url 'services' %}">See what you can learn</a>
@@ -16,7 +16,7 @@
       <ul class="sb-ticks">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Mentor-led courses</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Learn on any device</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> Pay with M-Pesa</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> M-Pesa, card &amp; mobile money</li>
       </ul>
     </div>
 
@@ -42,7 +42,7 @@
             </div>
           </div>
         </div>
-        <div class="sb-chip sb-chip--pay"><span class="sb-chip__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span>Payment received<small>Enrolled via M-Pesa</small></span></div>
+        <div class="sb-chip sb-chip--pay"><span class="sb-chip__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span>Payment received<small>Enrolled in seconds</small></span></div>
         <div class="sb-chip sb-chip--mentor"><span class="sb-chip__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>Your mentor<small>Ready to help</small></span></div>
       </div>
     </div>
@@ -66,37 +66,37 @@
       <p class="sb-lead">Every track is project-based, so you finish with skills you can count on - not just notes you can read.</p>
     </div>
     <div class="sb-grid sb-grid--3">
-      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}">
+      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}?q=web">
         <span class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span>
         <h3>Web Development</h3>
         <p>Build responsive, real websites with HTML, CSS, JavaScript and modern frameworks - and publish them.</p>
         <span class="sb-card__more">Explore <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
-      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}">
+      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}?q=security">
         <span class="sb-ic sb-ic--gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
         <h3>Cybersecurity</h3>
         <p>Learn how systems get attacked and how to defend them: ethical hacking, risk and network defence.</p>
         <span class="sb-card__more">Explore <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
-      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}">
+      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}?q=support">
         <span class="sb-ic sb-ic--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2z"/><path d="M3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2z"/></svg></span>
         <h3>IT Support</h3>
         <p>Troubleshoot hardware and software, set up networks, and become the person everyone calls first.</p>
         <span class="sb-card__more">Explore <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
-      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}">
+      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}?q=design">
         <span class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 22a10 10 0 1 1 10-10c0 3-2 4-4 4h-2a2 2 0 0 0-1 3.5c.6.7.2 2.5-3 2.5z"/></svg></span>
         <h3>Graphic Design</h3>
         <p>Create brand-ready visuals with Photoshop, Illustrator and the design principles behind them.</p>
         <span class="sb-card__more">Explore <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
-      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}">
+      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}?q=excel">
         <span class="sb-ic sb-ic--gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg></span>
         <h3>Advanced Excel</h3>
         <p>Go from formulas to dashboards, pivot tables and automation that saves hours every week.</p>
         <span class="sb-card__more">Explore <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
-      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}">
+      <a class="sb-card sb-card--hover sb-reveal" href="{% url 'courses' %}?q=cloud">
         <span class="sb-ic sb-ic--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 1 0-1-8.9A6 6 0 0 0 4.8 12 3.5 3.5 0 0 0 6 19z"/></svg></span>
         <h3>Cloud Computing</h3>
         <p>Understand cloud storage, compute and deployment across AWS, Azure and Google Cloud.</p>
@@ -106,34 +106,6 @@
     <p style="margin-top:1.75rem"><a class="sb-btn sb-btn--ghost" href="{% url 'services' %}">View all tracks <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
   </div>
 </section>
-
-{% if featured_courses %}
-<section class="sb-section sb-section--tint">
-  <div class="sb-container">
-    <div class="sb-head">
-      <span class="sb-eyebrow">Open for enrolment</span>
-      <h2 class="sb-h2">Fresh from the campus</h2>
-      <p class="sb-lead">The newest courses you can join right now.</p>
-    </div>
-    <div class="sb-grid sb-grid--3">
-      {% for c in featured_courses %}
-      <article class="sb-card sb-reveal">
-        <div class="sb-course__thumb">
-          {% if c.course_images %}<img src="{{ c.course_images.url }}" alt="{{ c.title }}" loading="lazy">{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>{% endif %}
-        </div>
-        <div class="sb-course__meta"><span class="sb-pill">{{ c.duration }}</span><span class="sb-pill sb-pill--gold">{{ c.code }}</span></div>
-        <h3 style="margin-top:.2rem">{{ c.title }}</h3>
-        <p>{{ c.description|truncatechars:110 }}</p>
-        <div class="d-flex align-items-center justify-content-between" style="margin-top:auto">
-          <span class="sb-price">KES {{ c.amount|floatformat:"0g" }}</span>
-          <a class="sb-btn sb-btn--primary text-white" style="--_h:40px" href="{% url 'register' %}">Enrol</a>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
 
 <!-- HOW IT WORKS -->
 <section class="sb-section sb-section--navy">
@@ -145,7 +117,7 @@
     <div class="sb-steps">
       <div class="sb-step"><h3>Create your account</h3><p>Sign up with your email and verify it with a quick one-time code.</p></div>
       <div class="sb-step"><h3>Choose a course</h3><p>Browse the catalogue and pick the course that matches your goal.</p></div>
-      <div class="sb-step"><h3>Pay with M-Pesa</h3><p>Approve the prompt on your phone. Your mentor confirms your seat.</p></div>
+      <div class="sb-step"><h3>Pay your way</h3><p>M-Pesa prompt, card or mobile money. Your mentor confirms your seat.</p></div>
       <div class="sb-step"><h3>Learn and grow</h3><p>Open your lessons any time, track your progress and ask your mentor.</p></div>
     </div>
   </div>

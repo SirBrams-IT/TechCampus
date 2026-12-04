@@ -394,6 +394,116 @@ class Enrollment(models.Model):
     def __str__(self):
         return f"{self.student_name} -> {self.course_title} ({self.status})"
 
+    @property
+    def has_access(self):
+        """Learning content unlocks once the mentor approves the paid enrolment."""
+        return self.status == "approved"
+
+    @property
+    def is_paid(self):
+        return self.status in ("paid", "paid_pending_approval", "approved")
+
+    def progress_summary(self):
+        """Return (lessons_done, lessons_total, percent) for this student in this course."""
+        total = Lesson.objects.filter(module__course_id=self.course_id).count()
+        done = LessonProgress.objects.filter(
+            student_id=self.student_id, completed=True, lesson__module__course_id=self.course_id
+        ).count()
+        return done, total, (int(round(done * 100 / total)) if total else 0)
+
+
+
+# ---------- Assignments ----------
+from cloudinary_storage.storage import RawMediaCloudinaryStorage  # noqa: E402
+
+
+def _assignment_brief_path(instance, filename):
+    return f"assignments/briefs/course_{instance.course_id}/{filename}"
+
+
+def _submission_path(instance, filename):
+    return f"assignments/submissions/assignment_{instance.assignment_id}/{filename}"
+
+
+class Assignment(models.Model):
+    """Work set by a mentor for a course (optionally tied to a module)."""
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assignments")
+    module = models.ForeignKey(Module, on_delete=models.SET_NULL, null=True, blank=True, related_name="assignments")
+    title = models.CharField(max_length=200)
+    instructions = models.TextField(blank=True)
+    attachment = models.FileField(upload_to=_assignment_brief_path, storage=RawMediaCloudinaryStorage(), blank=True, null=True)
+    due_date = models.DateTimeField(null=True, blank=True)
+    max_score = models.PositiveIntegerField(default=100)
+    allow_late = models.BooleanField(default=True)
+    is_published = models.BooleanField(default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="assignments_created")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["due_date", "-created_at"]
+
+    def __str__(self):
+        return f"{self.course.title}: {self.title}"
+
+    @property
+    def is_overdue(self):
+        return bool(self.due_date and self.due_date < timezone.now())
+
+
+class Submission(models.Model):
+    STATUS = [("submitted", "Submitted"), ("graded", "Graded"), ("returned", "Returned for rework")]
+    assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE, related_name="submissions")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="submissions", limit_choices_to={"role": "student"})
+    answer = models.TextField(blank=True)
+    link = models.URLField(blank=True)
+    file = models.FileField(upload_to=_submission_path, storage=RawMediaCloudinaryStorage(), blank=True, null=True)
+    status = models.CharField(max_length=12, choices=STATUS, default="submitted")
+    is_late = models.BooleanField(default=False)
+    score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    feedback = models.TextField(blank=True)
+    graded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="submissions_graded")
+    graded_at = models.DateTimeField(null=True, blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-submitted_at"]
+        unique_together = ("assignment", "student")
+
+    def __str__(self):
+        return f"{self.student} -> {self.assignment}"
+
+
+# ---------- Payments (multi-provider) ----------
+class Payment(models.Model):
+    PROVIDERS = [("mpesa", "M-Pesa (Daraja)"), ("paystack", "Paystack"), ("flutterwave", "Flutterwave")]
+    STATUS = [("pending", "Pending"), ("succeeded", "Succeeded"), ("failed", "Failed"), ("cancelled", "Cancelled")]
+
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="payments")
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="payments")
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.SET_NULL, null=True, blank=True, related_name="payments")
+    provider = models.CharField(max_length=20, choices=PROVIDERS)
+    reference = models.CharField(max_length=64, unique=True, db_index=True)
+    provider_reference = models.CharField(max_length=128, blank=True, db_index=True)
+    receipt = models.CharField(max_length=128, blank=True)
+    method = models.CharField(max_length=40, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=6, default="KES")
+    phone = models.CharField(max_length=20, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS, default="pending", db_index=True)
+    failure_reason = models.CharField(max_length=255, blank=True)
+    raw = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.reference} {self.provider} {self.status}"
+
 
 # ---------- Contact ----------
 class Contact(models.Model):
