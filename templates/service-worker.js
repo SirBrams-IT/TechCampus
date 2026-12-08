@@ -1,5 +1,5 @@
 {% load static %}/* SirBrams Campus service worker */
-const VERSION = 'sb-v3';
+const VERSION = 'sb-v4';
 const STATIC_CACHE = VERSION + '-static';
 const PAGE_CACHE = VERSION + '-pages';
 const OFFLINE_URL = '/offline/';
@@ -8,9 +8,9 @@ const PRECACHE = [
   "{% static 'asset/css/sb-design.css' %}",
   "{% static 'asset/js/sb-ui.js' %}",
   "{% static 'asset/js/sb-pwa.js' %}",
-  "{% static 'assets/img/logo.svg' %}",
+  "{% static 'assets/img/SirBrams_Logo.png' %}",
   "{% static 'asset/css/sb-app.css' %}",
-  "{% static 'pwa/icon-192.png' %}"
+  "{% static 'assets/img/SirBrams_Logo.png' %}"
 ];
 // Never cache: payments, callbacks, auth, admin, API-like endpoints.
 const NEVER = [/^\/stk\//, /^\/pay\//, /^\/api\//, /^\/messages/, /^\/payment/, /^\/check-status\//, /^\/mpesa\//, /^\/admin/, /^\/accounts\//, /^\/login/, /^\/logout/, /^\/chatbot\//, /^\/ws\//];

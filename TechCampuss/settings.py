@@ -96,6 +96,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "TechApp.middleware.profile_required.ProfileRequiredMiddleware",  # must come after authentication
 ]
 
 ROOT_URLCONF = "TechCampuss.urls"
@@ -196,6 +197,7 @@ ACCOUNT_USERNAME_REQUIRED = True
 ACCOUNT_UNIQUE_EMAIL = True
 SOCIALACCOUNT_QUERY_EMAIL = True
 SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_LOGIN_ON_GET = True   # "Continue with Google" goes straight to Google (no extra confirm page)
 SOCIALACCOUNT_EMAIL_REQUIRED = True
 SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 
@@ -254,7 +256,7 @@ MPESA_PASSKEY = config("MPESA_PASSKEY", default="bfb279f9aa9bdbcf158e97dd71a467c
 # ---------------------------------------------------------------- Payments
 SITE_URL = config("SITE_URL", default="https://techcampus-r82w.onrender.com").rstrip("/")
 MPESA_ENV = config("MPESA_ENV", default="sandbox")
-MPESA_BASE_URL = "https://safaricom.co.ke" if MPESA_ENV == "production" else "https://safaricom.co.ke"
+MPESA_BASE_URL = "https://safaricom.co.ke" if MPESA_ENV == "production" else "https://sandbox.safaricom.co.ke"
 
 PAYSTACK_SECRET_KEY = config("PAYSTACK_SECRET_KEY", default="")
 PAYSTACK_CURRENCY = config("PAYSTACK_CURRENCY", default="KES")
@@ -263,3 +265,5 @@ FLUTTERWAVE_WEBHOOK_HASH = config("FLUTTERWAVE_WEBHOOK_HASH", default="")
 FLUTTERWAVE_CURRENCY = config("FLUTTERWAVE_CURRENCY", default="KES")
 FLUTTERWAVE_PAYMENT_OPTIONS = config("FLUTTERWAVE_PAYMENT_OPTIONS", default="")
 PAYMENTS_AUTO_APPROVE = config("PAYMENTS_AUTO_APPROVE", default=False, cast=bool)
+
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"

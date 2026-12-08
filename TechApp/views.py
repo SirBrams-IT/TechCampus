@@ -1851,13 +1851,13 @@ def registered_students(request):
 def contact_message(request):
     username = request.session.get('username')
     if not username:
-        return redirect('admin_login')
+        return redirect('custom-admin-login')
 
     try:
         admininfo = User.objects.get(username=username)
     except User.DoesNotExist:
         messages.error(request, "User not found.")
-        return redirect('admin_login')
+        return redirect('custom-admin-login')
     
     # Get search query
     search_query = request.GET.get('q', '')

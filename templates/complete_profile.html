@@ -1,0 +1,88 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Complete your profile | SirBrams Tech Virtual Campus</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="{% static 'assets/img/SirBrams_Logo.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'asset/css/sb-design.css' %}">
+  <link rel="stylesheet" href="{% static 'asset/css/sb-app.css' %}">
+</head>
+<body class="sb-body" style="padding-top:0;display:block">
+<main class="cp-page">
+  <form class="cp-card" method="post" enctype="multipart/form-data" id="cpForm" novalidate>
+    {% csrf_token %}
+    <div class="cp-brand">
+      <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus">
+      <span class="cp-step">Final step</span>
+    </div>
+    <h1>{% if google %}Welcome! Let’s finish your profile{% else %}Complete your profile{% endif %}</h1>
+    <p>We need a few details before you can use your dashboard. It takes about a minute, and you only do it once.</p>
+    <div class="cp-prog" aria-hidden="true"><span id="cpBar" style="width:0"></span></div>
+
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    <div class="cp-grid">
+      <div class="full">
+        <label for="id_name">Full name</label>
+        <input type="text" name="name" id="id_name" value="{{ form.name.value|default_if_none:'' }}" placeholder="e.g. Jane Wanjiru" autocomplete="name" required class="{% if form.name.errors %}is-invalid{% endif %}">
+        {% for e in form.name.errors %}<div class="cp-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label for="id_username">Username</label>
+        <input type="text" name="username" id="id_username" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" required class="{% if form.username.errors %}is-invalid{% endif %}">
+        {% for e in form.username.errors %}<div class="cp-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label for="id_phone">Phone number</label>
+        <input type="tel" name="phone" id="id_phone" value="{{ form.phone.value|default_if_none:'' }}" placeholder="0712 345 678" autocomplete="tel" inputmode="tel" required class="{% if form.phone.errors %}is-invalid{% endif %}">
+        {% for e in form.phone.errors %}<div class="cp-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label for="id_id_number">ID number</label>
+        <input type="text" name="id_number" id="id_id_number" value="{{ form.id_number.value|default_if_none:'' }}" inputmode="numeric" required class="{% if form.id_number.errors %}is-invalid{% endif %}">
+        {% for e in form.id_number.errors %}<div class="cp-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label for="id_date_of_birth">Date of birth</label>
+        <input type="date" name="date_of_birth" id="id_date_of_birth" value="{{ form.date_of_birth.value|default_if_none:'' }}" max="{% now 'Y-m-d' %}" required class="{% if form.date_of_birth.errors %}is-invalid{% endif %}">
+        {% for e in form.date_of_birth.errors %}<div class="cp-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label for="id_gender">Gender</label>
+        <select name="gender" id="id_gender" required class="{% if form.gender.errors %}is-invalid{% endif %}">
+          <option value="">Select…</option>
+          {% for val, label in form.fields.gender.choices %}{% if val %}<option value="{{ val }}" {% if form.gender.value == val %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+        </select>
+        {% for e in form.gender.errors %}<div class="cp-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label for="id_profile_image">Profile photo <span class="text-muted fw-normal">(optional)</span></label>
+        <input type="file" name="profile_image" id="id_profile_image" accept="image/*">
+      </div>
+    </div>
+
+    <div class="cp-foot">
+      <a href="{% url 'logout_view' %}">Sign out</a>
+      <button type="submit" class="sb-btn sb-btn--primary sb-btn--lg" id="cpSubmit">Save and continue</button>
+    </div>
+  </form>
+</main>
+<script>
+(function () {
+  var f = document.getElementById('cpForm'), bar = document.getElementById('cpBar');
+  var req = ['id_name', 'id_username', 'id_phone', 'id_id_number', 'id_date_of_birth', 'id_gender'].map(function (i) { return document.getElementById(i); });
+  function prog() { var n = req.filter(function (e) { return e.value.trim(); }).length; bar.style.width = Math.round(n / req.length * 100) + '%'; }
+  req.forEach(function (e) { e.addEventListener('input', prog); e.addEventListener('change', prog); }); prog();
+  f.addEventListener('submit', function (ev) {
+    if (!f.checkValidity()) { ev.preventDefault(); f.reportValidity(); return; }
+    var b = document.getElementById('cpSubmit'); b.disabled = true; b.textContent = 'Saving…';
+  });
+})();
+</script>
+</body>
+</html>

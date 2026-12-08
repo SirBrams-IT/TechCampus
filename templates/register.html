@@ -1,21 +1,21 @@
 {% extends 'main-page.html' %}
 {% load static %}
-{% load socialaccount %}
 
 {% block body %}
 <div class="container p-4 m-auto col-lg-12">
     <div class="row justify-content-center align-items-stretch"> 
 
-        <!-- Left Side: Image -->
-        <div class="col-lg-6 d-none d-lg-flex align-items-center justify-content-center">
-            <div class="position-relative w-100 h-100"> 
-                <img src="{% static 'assets/img/register2.jpg' %}" 
-                     alt="Register" 
-                     class="img-fluid rounded-4 shadow-lg w-100 h-100" 
-                     style="object-fit: cover;"> 
-                <div class="position-absolute bottom-0 start-0 p-4 text-white rounded-bottom-4">
-                    <h3 class="fw-bold">Join Our Tech Community</h3>
-                    <p class="mb-0">Start your journey to becoming a tech professional today</p>
+        <!-- Left Side: brand panel -->
+        <div class="col-lg-6 d-none d-lg-flex">
+            <div class="w-100 rounded-4 p-5 d-flex flex-column justify-content-between text-white" style="background: linear-gradient(160deg, var(--sb-navy), #0a0aa8);">
+                <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus" style="height:54px;width:auto;align-self:flex-start;background:#fff;border-radius:12px;padding:6px 12px;">
+                <div>
+                    <h3 class="fw-bold text-white mb-3">Join our tech community</h3>
+                    <ul class="list-unstyled d-grid gap-3 mb-0" style="color:#dfe2ff">
+                        <li><i class="bi bi-check-circle-fill me-2" style="color:var(--sb-gold)"></i>Hands-on courses with real mentors</li>
+                        <li><i class="bi bi-check-circle-fill me-2" style="color:var(--sb-gold)"></i>Track lessons, assignments and progress</li>
+                        <li><i class="bi bi-check-circle-fill me-2" style="color:var(--sb-gold)"></i>Sign up in under a minute with Google</li>
+                    </ul>
                 </div>
             </div>
         </div>
@@ -28,10 +28,10 @@
                     <!-- Header -->
                     <div class="text-center mb-4">
                         <div class="d-flex justify-content-center align-items-center mb-3">
-                            <img src="{% static 'assets/img/logo.svg' %}" 
+                            <img src="{% static 'assets/img/SirBrams_Logo.png' %}" 
                                  alt="Logo" 
-                                 class="img-fluid me-2 bg-light" 
-                                 style="height: 60px; width: auto; border-radius: 50%;">
+                                 class="img-fluid me-2" 
+                                 style="height: 56px; width: auto;">
                         </div>
                         <h2 class="fw-bold text-dark mb-2">Create Your Account</h2>
                         <p class="text-muted">Join thousands of students transforming their careers</p>
@@ -56,6 +56,12 @@
                             <small class="text-muted">Personal Details</small>
                             <small class="text-muted">Security</small>
                         </div>
+                    </div>
+
+                    <!-- Google sign-up (first step only) -->
+                    <div id="alternative-auth" class="mb-4 {% if current_step != 'basic_info' %}d-none{% endif %}">
+                        {% include "partials/google_button.html" with label="Sign up with Google" %}
+                        <div class="sb-or">or sign up with email</div>
                     </div>
 
                     <form method="POST" id="register-form" enctype="multipart/form-data" autocomplete="off" >
@@ -215,25 +221,8 @@
                         </div>
                     </form>
 
-                    <!-- Only show these on first step -->
-                    <div id="alternative-auth" class="{% if current_step != 'basic_info' %}d-none{% endif %}">
-                        <!-- Divider -->
-                        <div class="my-4 position-relative text-center">
-                            <hr>
-                            <span class="position-absolute top-50 start-50 translate-middle bg-white px-3 text-muted">OR</span>
-                        </div>
-
-                        <!-- Google Sign-up -->
-                        <div class="text-center">
-                            <a href="{% provider_login_url 'google' %}" class="btn btn-outline-primary btn-lg w-100">
-                                <i class="fab fa-google me-2"></i> Sign up with Google
-                            </a>
-                        </div>
-
-                        <!-- Login Link -->
-                        <div class="text-center mt-4">
-                            <p class="text-muted">Already have an account? <a href="{% url 'login' %}" class="text-primary text-decoration-none fw-bold">Login here</a></p>
-                        </div>
+                    <div class="text-center mt-4">
+                        <p class="text-muted mb-0">Already have an account? <a href="{% url 'login' %}" class="text-primary text-decoration-none fw-bold">Login here</a></p>
                     </div>
                 </div>
             </div>

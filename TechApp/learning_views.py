@@ -146,7 +146,11 @@ def enrolled_courses(request, user_id):
         e.next_lesson = nxt
         e.open_assignments = Assignment.objects.filter(course=e.course, is_published=True).exclude(submissions__student=request.user).count() if e.has_access else 0
         rows.append(e)
-    return render(request, "enrolled_courses.html", {"studentinfo": request.user, "enrollments": rows})
+    return render(request, "enrolled_courses.html", {
+        "studentinfo": request.user, "enrollments": rows,
+        "active_count": sum(1 for e in rows if e.has_access),
+        "waiting_count": sum(1 for e in rows if e.is_paid and not e.has_access),
+    })
 
 
 @login_required(login_url="login")
@@ -194,7 +198,7 @@ def learning(request, student_id, course_id):
 
     return render(request, "learning_page.html", {
         "studentinfo": student, "student": student, "course": course, "enrollment": enrollment,
-        "modules": modules, "current": current,
+        "modules": modules, "lesson": current,
         "prev_lesson": flat[idx - 1] if idx > 0 else None,
         "next_lesson": flat[idx + 1] if 0 <= idx < len(flat) - 1 else None,
         "lesson_number": idx + 1, "lesson_total": total,

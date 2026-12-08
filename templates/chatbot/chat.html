@@ -48,7 +48,7 @@
       <img src="{% if admininfo.profile_image and admininfo.profile_image.url %}{{ admininfo.profile_image.url }}{% elif studentinfo.profile_image and studentinfo.profile_image.url %}{{ studentinfo.profile_image.url }}{% else %}{% static 'asset/img/profile.jpeg' %}{% endif %}"
            alt="" class="chat-avatar" width="40" height="40">
       <div class="chat-hello">
-        <strong>Hello, {{ username|capfirst }}</strong>
+        <strong>Hello, {{ first_name|default:username }}</strong>
         <small>Ask about lessons, code, assignments or study plans</small>
       </div>
       <button id="clearChatBtn" type="button" class="icon-btn icon-btn--danger" aria-label="Clear chats" title="Clear chats">
@@ -73,7 +73,7 @@
         <input id="fileInput" type="file" hidden>
         <label for="userInput" class="visually-hidden">Message SirBrams AI</label>
         <textarea id="userInput" rows="1" maxlength="4000" placeholder="Ask SirBrams AI anything" autocomplete="off" enterkeyhint="send"></textarea>
-        <button id="audioBtn" type="button" class="icon-btn" title="Dictate" aria-label="Dictate a message" hidden>
+        <button id="audioBtn" type="button" class="icon-btn" title="Dictate" aria-label="Dictate a message">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
         <button id="sendBtn" type="button" class="send-btn" title="Send" aria-label="Send message">
@@ -85,6 +85,19 @@
   </main>
 </div>
 
+<style>
+#clearChatModal{display:none;position:fixed;inset:0;z-index:10700;background:rgba(11,16,32,.55);align-items:center;justify-content:center;padding:1rem}
+#clearChatModal.is-open{display:flex}
+#clearChatModal .modal-dialog{width:100%;max-width:440px;margin:auto}
+#clearChatModal .sb-modal{background:#fff;color:#111827;border-radius:16px;box-shadow:0 20px 45px rgba(0,0,0,.25);overflow:hidden}
+#clearChatModal .modal-header,#clearChatModal .modal-footer{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:1rem 1.25rem;border-bottom:1px solid #e5e7eb}
+#clearChatModal .modal-footer{border-bottom:0;border-top:1px solid #e5e7eb}
+#clearChatModal .modal-body{padding:1rem 1.25rem;max-height:55vh;overflow-y:auto}
+#clearChatModal .btn-close{background:none;border:0;font-size:1.4rem;line-height:1;cursor:pointer;color:#6b7280}
+#clearChatModal .btn-close::before{content:"\00d7"}
+#clearChatModal .form-check{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem}
+#audioBtn.is-listening{background:#fee2e2;color:#dc2626}
+</style>
 <!-- Clear Chat Modal -->
 <div class="modal fade" id="clearChatModal" tabindex="-1" aria-labelledby="clearChatModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">

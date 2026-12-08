@@ -137,7 +137,7 @@
                         {% if x.profile_image %}
                             <img src="{{ x.profile_image.url }}" class="rounded-circle img-thumbnail" width="50" height="50">
                         {% else %}
-                            <img src="{% static 'assets/img/profile.jpeg' %}" class="rounded-circle img-thumbnail" width="50" height="50">
+                            <img src="{% static 'asset/img/profile.jpeg' %}" class="rounded-circle img-thumbnail" width="50" height="50">
                         {% endif %}
                     </td>
                     <td>
@@ -203,7 +203,7 @@
         </div>
     </div>
 
-    <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'asset/files/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     <script>
          function openDeleteModal(deleteUrl) {
         // Set the href of the confirm delete button

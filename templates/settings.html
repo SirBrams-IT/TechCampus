@@ -1,122 +1,97 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>SirBrams Tech Virtual Campus - Account Settings</title>
+{% extends "app_base.html" %}
+{% load static %}
+{% block title %}Settings | SirBrams Tech Virtual Campus{% endblock %}
+{% block content %}
+{% with u=request.user %}
+<div class="st-wrap">
+  <div class="st-brand">
+    <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus">
+    <div><h1>Settings</h1><p>Manage your account and keep it secure.</p></div>
+  </div>
 
-    {% load static %}
-
-    <!-- Favicons -->
-    <link href="{% static 'assets/img/favicon.svg' %}" rel="icon" type="image/svg+xml">
-    <link href="{% static 'assets/img/apple-touch-icon.png' %}" rel="apple-touch-icon">
-
-    <!-- Vendor CSS Files -->
-    <link href="{% static 'assets/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-    <link href="{% static 'assets/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
-    <link href="{% static 'assets/vendor/fontawesome-free/css/all.min.css' %}" rel="stylesheet">
-    <link href="{% static 'assets/css/main.css' %}" rel="stylesheet">
-
-    <style>
-        #title {
-            color: white;
-            font-weight: bolder;
-            font-size: 20px;
-            margin-left: 1px;
-        }
-        #title:hover {
-            color: gray;
-        }
-        form {
-            border-radius: 20px;
-        }
-    </style>
-</head>
-<body>
-
-<!-- Navbar -->
-<header id="header" class="header d-flex align-items-center sticky-top" style="background-color: navy">
-    <div class="container position-relative d-flex align-items-center">
-        <a href="#" class="logo d-flex align-items-center me-auto">
-            <h1 id="title" class="text-white">SirBrams Tech Virtual Campus</h1>
-        </a>
-        <nav id="navmenu" class="navmenu text-white me-5">
-            <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
-        </nav>
-    </div>
-</header>
-     <a href="{% url 'student_dashboard' %}" class="btn btn-outline-primary ms-3 mt-2 position-fixed" >
-        <i class="fas fa-arrow-left"></i> <<
-        </a>
-<br><br><br>
-    <!-- Change Password Form -->
-    <div class=" container card p-3 mb-3" style="max-width: 40%">
-        <h3 class="text-center ">Change Password</h3><br><br>
-        <form method="post" onsubmit="return validatePassword()">
-            {% csrf_token %}
-
-    <div>
-        <label for="current_password">Current Password:</label>
-        <input type="password" id="current_password" name="current_password" required>
-    </div>
-    <div>
-        <label for="new_password">New Password:</label>
-        <input type="password" id="new_password" name="new_password" required>
-    </div>
-    <div>
-        <label for="confirm_password">Confirm New Password:</label>
-        <input type="password" id="confirm_password" name="confirm_password" required>
-    </div>
-    <button type="submit">Change Password</button>
-   </form>
-        </div>
-
-
-  <footer id="footer" class="footer " style="background-color: navy">
-
-
-    <div class="container copyright text-center mt-4">
-      <p>© <span>Copyright</span> <strong class="#">SirBrams Tech Virtual Campus</strong> <span>All Rights Reserved</span></p>
-      <div class="credits">
+  <div class="st-grid">
+    <!-- Account -->
+    <section class="st-card" aria-labelledby="stAcc">
+      <div class="st-me">
+        {% if u.profile_image %}<img class="ap-avatar ap-avatar--lg" src="{{ u.profile_image.url }}" alt="">{% else %}<span class="ap-avatar ap-avatar--lg" aria-hidden="true">{{ u.name|default:u.username|slice:":1"|upper }}</span>{% endif %}
+        <div><b id="stAcc">{{ u.name|default:u.username }}</b><small>{{ u.email }}</small></div>
       </div>
-    </div>
+      <ul class="st-list">
+        <li><span>Role</span><span>{{ u.role|capfirst }}</span></li>
+        <li><span>{% if u.role == 'student' %}Student number{% else %}Mentor ID{% endif %}</span><span>{% if u.role == 'student' %}{{ u.student_number|default:"Assigned after profile" }}{% else %}{{ u.mentor_id|default:"—" }}{% endif %}</span></li>
+        <li><span>Username</span><span>{{ u.username }}</span></li>
+        <li><span>Phone</span><span>{{ u.phone|default:"Not added" }}</span></li>
+        <li><span>Profile</span><span>{{ profile_percent }}% complete</span></li>
+      </ul>
+      <div class="st-links">
+        <a href="{% if u.role == 'student' %}{% url 'student_profile' u.id %}{% else %}{% url 'mentor_profile' u.id %}{% endif %}"><i class="bi bi-person-gear"></i>Edit my profile</a>
+        <a href="{% url 'messages_page' %}"><i class="bi bi-chat-dots"></i>Messages</a>
+        <a href="{% url 'index' %}"><i class="bi bi-house"></i>Public website</a>
+        <a class="is-danger" href="{% url 'logout_view' %}" data-bs-toggle="modal" data-bs-target="#logoutModal"><i class="bi bi-box-arrow-right"></i>Sign out</a>
+      </div>
+    </section>
 
-  </footer>
-
-  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
-
-  <!-- Preloader -->
-  <div id="preloader"></div>
-
- <!-- Vendor JS Files -->
-  <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/php-email-form/validate.js' %}"></script>
-  <script src="{% static 'assets/vendor/aos/aos.js' %}"></script>
-  <script src="{% static 'assets/vendor/glightbox/js/glightbox.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/purecounter/purecounter_vanilla.js' %}"></script>
-  <script src="{% static 'assets/vendor/swiper/swiper-bundle.min.js' %}"></script>
-
-  <!-- Main JS File -->
-  <script src="{% static 'assets/js/main.js' %}"></script>
-<!-- Scripts -->
-<script src="{% static 'assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <!-- Password -->
+    <section class="st-card" aria-labelledby="stPw">
+      <h2 id="stPw">{% if has_password %}Change password{% else %}Set a password{% endif %}</h2>
+      <p class="st-sub">{% if has_password %}Use at least 8 characters. A mix of letters, numbers and symbols is strongest.{% else %}You signed in with Google. Add a password if you also want to log in with your email.{% endif %}</p>
+      <form method="post" id="pwForm" novalidate>
+        {% csrf_token %}
+        {% if has_password %}
+        <div class="st-field">
+          <label for="current_password">Current password</label>
+          <div class="st-input"><input type="password" id="current_password" name="current_password" autocomplete="current-password" required><button type="button" data-eye aria-label="Show password"><i class="bi bi-eye"></i></button></div>
+        </div>
+        {% endif %}
+        <div class="st-field">
+          <label for="new_password">New password</label>
+          <div class="st-input"><input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8" required><button type="button" data-eye aria-label="Show password"><i class="bi bi-eye"></i></button></div>
+          <div class="st-meter" aria-hidden="true"><span id="pwBar"></span></div>
+          <div class="st-hint" id="pwHint">&nbsp;</div>
+        </div>
+        <div class="st-field">
+          <label for="confirm_password">Confirm new password</label>
+          <div class="st-input"><input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required><button type="button" data-eye aria-label="Show password"><i class="bi bi-eye"></i></button></div>
+          <div class="st-hint" id="pwMatch">&nbsp;</div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" id="pwSubmit">{% if has_password %}Update password{% else %}Save password{% endif %}</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}
+{% block extra_js %}
 <script>
-
-      function validatePassword() {
-        var newPassword = document.getElementById("id_new_password1").value;
-        var confirmPassword = document.getElementById("id_new_password2").value;
-        var errorText = document.getElementById("password-error");
-
-        if (newPassword !== confirmPassword) {
-            errorText.style.display = "block"; // Show error message
-            return false; // Prevent form submission
-        } else {
-            errorText.style.display = "none"; // Hide error message
-            return true;
-        }
-    }
+(function () {
+  document.querySelectorAll('[data-eye]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = b.parentNode.querySelector('input'), show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      b.querySelector('i').className = 'bi ' + (show ? 'bi-eye-slash' : 'bi-eye');
+      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+  });
+  var np = document.getElementById('new_password'), cp = document.getElementById('confirm_password'),
+      bar = document.getElementById('pwBar'), hint = document.getElementById('pwHint'), match = document.getElementById('pwMatch');
+  function score(v) {
+    var s = 0; if (v.length >= 8) s++; if (v.length >= 12) s++; if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v)) s++;
+    return Math.min(s, 4);
+  }
+  var L = [['Too short', '#ef4444'], ['Weak', '#f97316'], ['Fair', '#eab308'], ['Good', '#22c55e'], ['Strong', '#059669']];
+  function check() {
+    var v = np.value, sc = v ? score(v) : -1;
+    if (sc < 0) { bar.style.width = '0'; hint.textContent = ' '; hint.className = 'st-hint'; }
+    else { var l = L[v.length < 8 ? 0 : sc]; bar.style.width = ((v.length < 8 ? 0 : sc) + 1) * 20 + '%'; bar.style.background = l[1]; hint.textContent = l[0]; hint.className = 'st-hint'; }
+    if (cp.value) { var ok = cp.value === v; match.textContent = ok ? 'Passwords match' : 'Passwords do not match'; match.className = 'st-hint ' + (ok ? 'is-ok' : 'is-bad'); }
+    else { match.textContent = ' '; match.className = 'st-hint'; }
+  }
+  np.addEventListener('input', check); cp.addEventListener('input', check);
+  document.getElementById('pwForm').addEventListener('submit', function (e) {
+    if (np.value.length < 8) { e.preventDefault(); hint.textContent = 'Use at least 8 characters'; hint.className = 'st-hint is-bad'; np.focus(); return; }
+    if (np.value !== cp.value) { e.preventDefault(); check(); cp.focus(); return; }
+    var b = document.getElementById('pwSubmit'); b.disabled = true; b.textContent = 'Saving…';
+  });
+})();
 </script>
-
-</body>
-</html>
+{% endblock %}

@@ -7,14 +7,14 @@
   <meta name="description" content="{% block meta_description %}SirBrams Tech Virtual Campus offers accessible, hands-on tech courses with real mentors — learn web development, cybersecurity, design, Excel and more.{% endblock %}">
   <meta property="og:title" content="SirBrams Tech Virtual Campus">
   <meta property="og:description" content="Hands-on tech learning with real mentors.">
-  <meta property="og:image" content="{% static 'pwa/icon-512.png' %}">
-  <link rel="icon" type="image/svg+xml" href="{% static 'assets/img/favicon.svg' %}">
+  <meta property="og:image" content="{% static 'assets/img/SirBrams_Logo.png' %}">
+  <link rel="icon" type="image/png" href="{% static 'assets/img/SirBrams_Logo.png' %}">
   {% include 'partials/pwa_head.html' %}
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'assets/css/bootstrap.min.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'asset/files/bootstrap/css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
   <link rel="stylesheet" href="{% static 'asset/css/sb-design.css' %}">
@@ -26,7 +26,7 @@
   <header class="sb-header" id="header1">
     <div class="sb-container sb-nav">
       <a class="sb-logo" href="{% url 'index' %}" aria-label="SirBrams Tech Virtual Campus — home">
-        <img src="{% static 'assets/img/logo.svg' %}" alt="SirBrams Tech Virtual Campus" width="190" height="44">
+        <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus" width="190" height="44">
       </a>
       <nav aria-label="Main">
         <ul class="sb-links">
@@ -78,7 +78,7 @@
     <div class="sb-container sb-footer__grid">
       <div>
         <a class="sb-logo" href="{% url 'index' %}" aria-label="SirBrams Tech Virtual Campus">
-          <img src="{% static 'assets/img/logo-light.svg' %}" alt="SirBrams Tech Virtual Campus" width="190" height="44">
+          <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus" width="190" height="44">
         </a>
         <p class="sb-tag">Practical tech skills, taught by professionals - from wherever you are.</p>
       </div>
@@ -117,7 +117,7 @@
     </div>
   </footer>
 
-  <script src="{% static 'assets/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'asset/files/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'asset/js/sb-ui.js' %}"></script>
   <script src="{% static 'asset/js/sb-pwa.js' %}"></script>
   {% block extra_js %}{% endblock %}

@@ -27,6 +27,25 @@ def _is_staff(user):
     return user.is_superuser or getattr(user, "role", "") in STAFF_ROLES
 
 
+def _presence(user):
+    if not user or not getattr(user, 'last_seen', None):
+        return False, 'offline'
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    now = timezone.now()
+    if (now - user.last_seen) <= timedelta(seconds=90):
+        return True, 'Online'
+    eat = ZoneInfo('Africa/Nairobi')
+    seen_eat = user.last_seen.astimezone(eat)
+    now_eat = now.astimezone(eat)
+    t_str = seen_eat.strftime('%I:%M %p').lstrip('0')
+    if seen_eat.date() == now_eat.date():
+        return False, f'last seen today at {t_str}'
+    if seen_eat.date() == (now_eat - timedelta(days=1)).date():
+        return False, f'last seen yesterday at {t_str}'
+    return False, f'last seen {seen_eat.strftime("%d %b")} at {t_str}'
+
+
 def _display(user):
     return user.name or user.username
 
@@ -183,11 +202,35 @@ def get_conversation_messages(request, conversation_id):
         has_more = total > PAGE_SIZE
 
     conversation.messages.exclude(sender=user).filter(read=False).update(read=True)
+    is_online, status_text = False, ""
+    if conversation.conversation_type == "dm":
+        on_staff = conversation.admin_participants.filter(id=user.id).exists()
+        pool = conversation.participants.all() if on_staff else conversation.admin_participants.all()
+        other = pool.first()
+        is_online, status_text = _presence(other)
+    is_online, status_text = False, ""
+    if conversation.conversation_type == "dm":
+        on_staff = conversation.admin_participants.filter(id=user.id).exists()
+        pool = conversation.participants.all() if on_staff else conversation.admin_participants.all()
+        other = pool.first()
+        is_online, status_text = _presence(other)
 
+    is_online, status_text = False, ""
+    if conversation.conversation_type == "dm":
+        on_staff = conversation.admin_participants.filter(id=user.id).exists()
+        pool = conversation.participants.all() if on_staff else conversation.admin_participants.all()
+        other = pool.first()
+        is_online, status_text = _presence(other)
     return JsonResponse(
         {
             "messages": [_serialize_message(m, user) for m in items],
             "has_more": has_more,
+            "is_online": is_online,
+            "status_text": status_text,
+            "is_online": is_online,
+            "status_text": status_text,
+            "is_online": is_online,
+            "status_text": status_text,
         }
     )
 
@@ -244,13 +287,16 @@ def get_user_conversations(request):
     for conv in qs:
         last = conv.messages.order_by("-id").first()
         unread = conv.messages.filter(read=False).exclude(sender=user).count()
-        other_role = ""
+        other_role, is_online, status_text = "", False, ""
         if conv.conversation_type == "dm":
             on_staff_side = conv.admin_participants.filter(id=user.id).exists()
             pool = conv.participants.all() if on_staff_side else conv.admin_participants.all()
             other = pool[0] if pool else None
             name = _display(other) if other else "Unknown"
             other_role = other.role if other else ""
+            is_online, status_text = _presence(other)
+            is_online, status_text = _presence(other)
+            is_online, status_text = _presence(other)
         else:
             name = conv.name or "Unnamed forum"
         out.append(
@@ -260,6 +306,12 @@ def get_user_conversations(request):
                 "type": conv.conversation_type,
                 "conversation_type": conv.conversation_type,
                 "other_role": other_role,
+                "is_online": is_online,
+                "status_text": status_text,
+                "is_online": is_online,
+                "status_text": status_text,
+                "is_online": is_online,
+                "status_text": status_text,
                 "last_message": last.content if last else "",
                 "last_message_time": (last.timestamp if last else conv.updated_at).isoformat(),
                 "last_is_own": bool(last and last.sender_id == user.id),

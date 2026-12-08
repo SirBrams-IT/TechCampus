@@ -315,29 +315,43 @@ function sendMessage() {
 }
 if (sendBtn) sendBtn.addEventListener('click', sendMessage);
 
-// -------------------- Voice dictation (where supported) --------------------
+// -------------------- Voice dictation --------------------
 (function setupDictation() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR || !audioBtn) return;
     audioBtn.hidden = false;
     let rec = null;
     audioBtn.addEventListener('click', () => {
-        if (rec) { rec.stop(); return; }
+        if (rec) { try { rec.stop(); } catch (_) {} return; }
         rec = new SR();
-        rec.lang = 'en-KE'; rec.interimResults = false;
+        rec.lang = 'en-US';
+        rec.interimResults = false;
         rec.onresult = e => { userInput.value = (userInput.value + ' ' + e.results[0][0].transcript).trim(); autosize(); };
         rec.onend = () => { rec = null; audioBtn.classList.remove('is-listening'); };
-        rec.onerror = () => { showNotification('error', 'Could not hear you. Try again.'); };
+        rec.onerror = e => {
+            rec = null;
+            audioBtn.classList.remove('is-listening');
+            const err = (e && e.error) || '';
+            if (err === 'not-allowed' || err === 'service-not-allowed') showNotification('error', 'Allow microphone permission in your browser.');
+            else if (err === 'audio-capture') showNotification('error', 'No microphone found on this device.');
+            else if (err !== 'aborted') showNotification('error', err === 'no-speech' ? 'Could not hear you. Try again.' : 'Mic error: ' + (err || 'unavailable'));
+        };
         audioBtn.classList.add('is-listening');
         rec.start();
     });
 })();
 
 // -------------------- Clear chats (multi-select) --------------------
+const clearModalEl = document.getElementById('clearChatModal');
+function closeClearModal() { if (clearModalEl) clearModalEl.classList.remove('is-open'); }
+if (clearModalEl) {
+    document.body.appendChild(clearModalEl);
+    clearModalEl.querySelectorAll('[data-bs-dismiss]').forEach(b => b.addEventListener('click', closeClearModal));
+    clearModalEl.addEventListener('click', e => { if (e.target === clearModalEl) closeClearModal(); });
+}
 if (clearChatBtn) {
     clearChatBtn.addEventListener('click', () => {
-        const modalEl = document.getElementById('clearChatModal');
-        if (!modalEl || !window.bootstrap) { showNotification('error', 'Clear dialog unavailable'); return; }
+        if (!clearModalEl) { showNotification('error', 'Clear dialog unavailable'); return; }
         chatSelectList.innerHTML = '';
         const items = Array.from(document.querySelectorAll('.session-item[data-uuid]'));
         if (!items.length) {
@@ -355,21 +369,18 @@ if (clearChatBtn) {
             });
         }
         if (selectAllChats) selectAllChats.checked = false;
-        new bootstrap.Modal(modalEl).show();
+        clearModalEl.classList.add('is-open');
     });
 }
-
 if (selectAllChats) {
     selectAllChats.addEventListener('change', () => {
         document.querySelectorAll('.chat-checkbox').forEach(cb => (cb.checked = selectAllChats.checked));
     });
 }
-
 if (confirmClearBtn) {
     confirmClearBtn.addEventListener('click', () => {
         const selected = Array.from(document.querySelectorAll('.chat-checkbox:checked')).map(cb => cb.value).filter(Boolean);
         if (!selected.length) { showNotification('error', 'Select at least one chat to clear'); return; }
-
         fetch('/chatbot/api/clear_chats/', {
             method: 'POST',
             headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' },
@@ -381,8 +392,7 @@ if (confirmClearBtn) {
                     selected.forEach(u => { const el = document.querySelector(`.session-item[data-uuid="${u}"]`); if (el) el.remove(); });
                     if (selected.includes(activeUuid)) { activeUuid = null; activeConversationId = null; showEmptyState(); }
                     if (!chatSessionsEl.querySelector('.session-item[data-uuid]')) showSidebarPlaceholder();
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('clearChatModal'));
-                    if (modal) modal.hide();
+                    closeClearModal();
                     showNotification('success', 'Selected chats cleared');
                 } else showNotification('error', data.error || 'Failed to clear chats');
             })

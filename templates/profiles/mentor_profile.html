@@ -72,7 +72,7 @@
           <div class="card">
             <div class="card-body profile-card pt-4 d-flex flex-column align-items-center">
 
-              <img src="{% if infos.profile_image and infos.profile_image.url %}{{ infos.profile_image.url }}{% else %}{% static 'assets/img/profile.jpeg' %}{% endif %}"
+              <img src="{% if infos.profile_image and infos.profile_image.url %}{{ infos.profile_image.url }}{% else %}{% static 'asset/img/profile.jpeg' %}{% endif %}"
                          alt="Profile" class="rounded-circle" style=" width: 100px; height: 100px">
               <h4 style="color: #012970; "> <b>{{ infos.name }} </b></h2>
               <h5>Student</h3>
@@ -162,7 +162,7 @@
       <div class="col-md-8 col-lg-9">
         <div class="position-relative d-inline-block">
           <!-- Profile Picture -->
-          <img src="{% if infos.profile_image and infos.profile_image.url %}{{ infos.profile_image.url }}{% else %}{% static 'assets/img/profile.jpeg' %}{% endif %}"
+          <img src="{% if infos.profile_image and infos.profile_image.url %}{{ infos.profile_image.url }}{% else %}{% static 'asset/img/profile.jpeg' %}{% endif %}"
                alt="Profile"
                style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover;"
                id="profilePreview">

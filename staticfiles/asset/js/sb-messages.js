@@ -86,7 +86,7 @@
       state.convs = d.conversations || [];
       if (state.active) {
         var cur = state.convs.find(function (c) { return c.id === state.active.id; });
-        if (cur) { cur.unread_count = 0; state.active = cur; }
+        if (cur) { cur.unread_count = 0; state.active = cur; applyPresence(cur); }
       }
       renderList();
     });
@@ -143,6 +143,20 @@
     if (added) { if (stick) toBottom(); else if (incoming) el.jump.hidden = false; }
   }
 
+  function applyPresence(c) {
+    if (!el.sub) return;
+    if (c.type === "forum") { el.sub.textContent = "Forum - all learners and mentors"; el.sub.style.color = ""; return; }
+    var roleLabel = c.other_role === "student" ? "Learner" : "Mentor";
+    if (c.is_online) {
+      el.sub.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:5px;vertical-align:middle"></span><span style="color:#16a34a;font-weight:600">Online</span>';
+    } else if (c.status_text && c.status_text !== "offline") {
+      el.sub.textContent = c.status_text;
+      el.sub.style.color = "";
+    } else {
+      el.sub.textContent = roleLabel;
+      el.sub.style.color = "";
+    }
+  }
   function openConv(id) {
     var c = state.convs.find(function (x) { return x.id === id; });
     if (!c) { return loadList().then(function () { var c2 = state.convs.find(function (x) { return x.id === id; }); if (c2) openConv(id); }); }
@@ -150,7 +164,7 @@
     state.active = c; c.unread_count = 0;
     el.empty.hidden = true; el.chat.hidden = false; root.classList.add("is-thread");
     el.name.textContent = c.name;
-    el.sub.textContent = c.type === "forum" ? "Forum - all learners and mentors" : (c.other_role === "student" ? "Learner" : "Mentor");
+    applyPresence(c);
     el.avatar.className = ""; el.avatar.outerHTML = avatarHtml(c).replace("<span ", '<span id="sbmHeadAvatar" ');
     el.avatar = $("sbmHeadAvatar");
     resetThread();
@@ -162,9 +176,12 @@
       if (d.error) { el.msgs.innerHTML = '<div class="sbm-none">' + esc(d.error) + "</div>"; return; }
       if (!d.messages.length) el.msgs.innerHTML = '<div class="sbm-none" id="sbmFirst">No messages yet. Say hello.</div>';
       else applyMessages(d.messages, { initial: true });
+      if (typeof d.status_text !== "undefined") { c.is_online = d.is_online; c.status_text = d.status_text; applyPresence(c); }
+      if (typeof d.status_text !== "undefined") { c.is_online = d.is_online; c.status_text = d.status_text; applyPresence(c); }
+      if (typeof d.status_text !== "undefined") { c.is_online = d.is_online; c.status_text = d.status_text; applyPresence(c); }
       toBottom(); loadList();
     });
-    openSocket(id); startPolling(id);
+    openSocket(id); startPolling(id); if (!state.listPoll) state.listPoll = setInterval(loadList, 15000); if (!state.listPoll) state.listPoll = setInterval(loadList, 15000); if (!state.listPoll) state.listPoll = setInterval(loadList, 15000);
     try { history.replaceState(null, "", "?c=" + id); } catch (e) {}
     if (window.matchMedia("(min-width: 821px)").matches) el.input.focus();
   }
@@ -176,6 +193,9 @@
       if (d.error || !state.active || state.active.id !== id) return;
       var first = $("sbmFirst"); if (first && d.messages.length) first.remove();
       applyMessages(d.messages);
+      if (typeof d.status_text !== "undefined") { state.active.is_online = d.is_online; state.active.status_text = d.status_text; applyPresence(state.active); }
+      if (typeof d.status_text !== "undefined") { state.active.is_online = d.is_online; state.active.status_text = d.status_text; applyPresence(state.active); }
+      if (typeof d.status_text !== "undefined") { state.active.is_online = d.is_online; state.active.status_text = d.status_text; applyPresence(state.active); }
     });
   }
   function startPolling(id) {

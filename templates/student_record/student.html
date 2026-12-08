@@ -59,7 +59,7 @@
                                 {% if x.profile_image %}
                                     <img src="{{ x.profile_image.url }}" class="rounded-circle student-image img-thumbnail" style="width: 45px; height: 45px; ">
                                 {% else %}
-                                    <img src="{% static 'assets/img/profile.jpeg' %}" class="rounded-circle student-image img-thumbnail" style="width: 45px; height: 45px; ">
+                                    <img src="{% static 'asset/img/profile.jpeg' %}" class="rounded-circle student-image img-thumbnail" style="width: 45px; height: 45px; ">
                                 {% endif %}
                             </td>
                             <td>{{ x.name }}</td>
@@ -281,7 +281,7 @@
             </head>
             <body>
                 <div class="header d-flex flex-column align-items-center py-3">
-                    <img src="{% static 'assets/img/logo.svg' %}" alt="Logo" style="height:80px; width:auto;">
+                    <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="Logo" style="height:80px; width:auto;">
                     <h2 class="fw-bold mt-2">SirBrams Tech Virtual Campus</h2>
                     <h3>Registered Students List</h3>
                 </div>

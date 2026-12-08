@@ -12,24 +12,24 @@
 
 <div class="ap-player">
   <div>
-    {% if current %}
+    {% if lesson %}
     <div class="ap-card ap-card--flush">
-      {% if current.video_type == 'youtube' and current.youtube_embed_url %}
-        <div class="ap-video"><iframe src="{{ current.youtube_embed_url }}" title="{{ current.title }}" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>
-      {% elif current.video_type == 'upload' and current.video %}
-        <div class="ap-video"><video controls preload="metadata" style="width:100%;height:100%" src="{{ current.video.url }}"></video></div>
+      {% if lesson.video_type == 'youtube' and lesson.youtube_embed_url %}
+        <div class="ap-video"><iframe src="{{ lesson.youtube_embed_url }}" referrerpolicy="strict-origin-when-cross-origin" title="{{ lesson.title }}" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>
+      {% elif lesson.video_type == 'upload' and lesson.video %}
+        <div class="ap-video"><video controls preload="metadata" style="width:100%;height:100%" src="{{ lesson.video.url }}"></video></div>
       {% endif %}
       <div style="padding:1.25rem">
         <div class="ap-lesson__bar">
-          <div><small class="text-muted">Lesson {{ lesson_number }} of {{ lesson_total }}</small><h2>{{ current.title }}</h2></div>
-          <label class="ap-check"><input type="checkbox" id="doneBox" {% if current.done %}checked{% endif %} data-url="{% if current.id %}{% url 'lesson_toggle' current.id %}{% else %}#{% endif %}"> Mark as complete</label>
+          <div><small class="text-muted">Lesson {{ lesson_number }} of {{ lesson_total }}</small><h2>{{ lesson.title }}</h2></div>
+          <label class="ap-check"><input type="checkbox" id="doneBox" {% if lesson.done %}checked{% endif %} data-url="{% if lesson.id %}{% url 'lesson_toggle' lesson.id %}{% else %}#{% endif %}"> Mark as complete</label>
         </div>
-        {% if current.content %}<div class="ap-prose">{{ current.content|linebreaks }}</div>{% endif %}
-        {% if current.notes or current.recording or current.links %}
+        {% if lesson.content %}<div class="ap-prose">{{ lesson.content|linebreaks }}</div>{% endif %}
+        {% if lesson.notes or lesson.recording or lesson.links %}
         <div class="ap-actions mt-3">
-          {% if current.notes %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ current.notes.url }}"><i class="bi bi-file-earmark-text"></i> Notes</a>{% endif %}
-          {% if current.recording %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ current.recording.url }}"><i class="bi bi-camera-video"></i> Class recording</a>{% endif %}
-          {% for l in current.links %}{% if l.url %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ l.url }}"><i class="bi bi-link-45deg"></i> {{ l.title|default:"Resource" }}</a>{% else %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ l }}"><i class="bi bi-link-45deg"></i> Resource</a>{% endif %}{% endfor %}
+          {% if lesson.notes %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ lesson.notes_download_url }}"><i class="bi bi-file-earmark-text"></i> Notes</a>{% endif %}
+          {% if lesson.recording %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ lesson.recording.url }}"><i class="bi bi-camera-video"></i> Class recording</a>{% endif %}
+          {% for l in lesson.links %}{% if l.url %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ l.url }}"><i class="bi bi-link-45deg"></i> {{ l.title|default:"Resource" }}</a>{% else %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ l }}"><i class="bi bi-link-45deg"></i> Resource</a>{% endif %}{% endfor %}
         </div>
         {% endif %}
         <div class="ap-lesson__nav">
@@ -76,7 +76,7 @@
       document.getElementById('ring').style.setProperty('--p',d.percent);
       document.getElementById('ringTxt').textContent=d.percent+'%';
       document.getElementById('doneTxt').textContent=d.done;
-      var cur=document.querySelector('.ap-les[data-lesson="{{ current.id|default:0 }}"]'); if(cur) cur.classList.toggle('is-done',d.completed);
+      var cur=document.querySelector('.ap-les[data-lesson="{{ lesson.id|default:0 }}"]'); if(cur) cur.classList.toggle('is-done',d.completed);
     }).catch(function(){box.checked=!want;alert('Could not save your progress. Check your connection and try again.');})
     .then(function(){box.disabled=false;});
   });

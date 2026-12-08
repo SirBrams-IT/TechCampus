@@ -33,6 +33,7 @@ def chatbot_view(request):
         return redirect("login")
 
     context["username"] = user.username
+    context["first_name"] = ((user.name or "").split() or [user.username])[0].capitalize()
     context["session_uuid"] = session_id
 
     # Load recent conversations

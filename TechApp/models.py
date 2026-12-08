@@ -57,6 +57,7 @@ class User(AbstractUser):
 
     # soft delete, timestamps
     is_deleted = models.BooleanField(default=False)
+    last_seen = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -314,7 +315,7 @@ class Lesson(models.Model):
     )
     youtube_url = models.URLField(blank=True, null=True)
     video = CloudinaryField('video', folder='lessons/videos', blank=True, null=True)
-    notes = CloudinaryField('raw', folder='lessons/notes', blank=True, null=True)
+    notes = CloudinaryField('notes', resource_type='raw', folder='lessons/notes', blank=True, null=True)
     recording = CloudinaryField('video', folder='lessons/recordings', blank=True, null=True)
     links = models.JSONField(blank=True, null=True)
     order = models.PositiveIntegerField(default=1)
@@ -322,6 +323,22 @@ class Lesson(models.Model):
     class Meta:
         ordering = ["order"]
         unique_together = ("module", "title")
+
+    @property
+    def notes_download_url(self):
+        if not self.notes:
+            return ''
+        import cloudinary.utils
+        pub_id = getattr(self.notes, 'public_id', str(self.notes))
+        rtype = getattr(self.notes, 'resource_type', 'raw') or 'raw'
+        fmt = getattr(self.notes, 'format', '') or ''
+        if rtype == 'raw':
+            if fmt and not pub_id.endswith('.' + fmt):
+                pub_id = f'{pub_id}.{fmt}'
+            fmt = ''
+        elif not fmt:
+            fmt = 'pdf'
+        return cloudinary.utils.private_download_url(pub_id, fmt, resource_type=rtype, type='upload')
 
     def youtube_embed_url(self):
         if not self.youtube_url:

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}SirBrams Tech Virtual Campus{% endblock %}</title>
   <meta name="description" content="Your SirBrams Tech Virtual Campus workspace.">
-  <link rel="icon" type="image/svg+xml" href="{% static 'assets/img/favicon.svg' %}">
+  <link rel="icon" type="image/png" href="{% static 'assets/img/SirBrams_Logo.png' %}">
   {% include "partials/pwa_head.html" %}
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'asset/files/bootstrap/css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'asset/files/bootstrap-icons/bootstrap-icons.css' %}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
@@ -29,7 +29,7 @@
   <!-- ============ Sidebar ============ -->
   <aside class="ap-side" id="apSide" aria-label="Main navigation">
     <a class="ap-side__brand" href="{% if me.role == 'student' %}{% url 'student_dashboard' %}{% else %}{% url 'admin_dashboard' %}{% endif %}" aria-label="SirBrams Tech Virtual Campus">
-      <img src="{% static 'assets/img/logo-light.svg' %}" alt="SirBrams Tech Virtual Campus">
+      <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus">
     </a>
 
     {% if me.role == 'student' %}
@@ -152,5 +152,6 @@
 <script src="{% static 'asset/js/inactivity.js' %}"></script>
 <script src="{% static 'asset/js/sb-pwa.js' %}"></script>
 {% block extra_js %}{% endblock %}
+<script>document.addEventListener('click',function(e){var tab=e.target.closest('[data-bs-toggle="tab"],[data-bs-toggle="pill"]');if(tab){e.preventDefault();var sel=tab.getAttribute('data-bs-target')||tab.getAttribute('href');var nav=tab.closest('.nav,.nav-tabs,.nav-pills,[role="tablist"]');if(nav)nav.querySelectorAll('.nav-link').forEach(function(l){l.classList.remove('active');});tab.classList.add('active');var pane=sel&&document.querySelector(sel);if(pane&&pane.parentElement){Array.from(pane.parentElement.children).forEach(function(c){c.classList.remove('show','active');});pane.classList.add('show','active');}return;}var btn=e.target.closest('.ap-profile,[data-bs-toggle="dropdown"]');document.querySelectorAll('.dropdown-menu').forEach(function(m){if(btn&&m.parentElement&&m.parentElement.contains(btn)){var open=m.classList.contains('show');m.classList.toggle('show',!open);m.style.display=open?'':'block';m.style.position='absolute';m.style.right='0';m.style.top='calc(100% + 6px)';m.style.zIndex='1060';}else{m.classList.remove('show');m.style.display='';}});var mt=e.target.closest('[data-bs-toggle="modal"]');if(mt){var ms=mt.getAttribute('data-bs-target')||mt.getAttribute('href');var md=ms&&document.querySelector(ms);if(md){e.preventDefault();md.classList.add('show');md.style.display='block';md.style.background='rgba(11,16,32,.55)';md.removeAttribute('aria-hidden');}}var mdc=e.target.closest('[data-bs-dismiss="modal"]');if(mdc){var m2=mdc.closest('.modal');if(m2){m2.classList.remove('show');m2.style.display='none';}}});</script>
 </body>
 </html>
