@@ -175,7 +175,7 @@ function setDrawer(open) {
 }
 if (btnHistory) btnHistory.addEventListener('click', () => setDrawer(!chatLayout.classList.contains('drawer-open')));
 if (chatScrim) chatScrim.addEventListener('click', () => setDrawer(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); closeClearModal(); } });
 
 // -------------------- Conversations (sidebar) --------------------
 function loadConversations() {
@@ -346,7 +346,7 @@ const clearModalEl = document.getElementById('clearChatModal');
 function closeClearModal() { if (clearModalEl) clearModalEl.classList.remove('is-open'); }
 if (clearModalEl) {
     document.body.appendChild(clearModalEl);
-    clearModalEl.querySelectorAll('[data-bs-dismiss]').forEach(b => b.addEventListener('click', closeClearModal));
+    clearModalEl.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeClearModal));
     clearModalEl.addEventListener('click', e => { if (e.target === clearModalEl) closeClearModal(); });
 }
 if (clearChatBtn) {
@@ -355,20 +355,21 @@ if (clearChatBtn) {
         chatSelectList.innerHTML = '';
         const items = Array.from(document.querySelectorAll('.session-item[data-uuid]'));
         if (!items.length) {
-            chatSelectList.innerHTML = '<div class="text-muted">No conversations available to clear.</div>';
+            chatSelectList.innerHTML = '<p class="modal-hint">No conversations available to clear.</p>';
         } else {
             items.forEach(item => {
                 const uuid = item.dataset.uuid;
                 const titleEl = item.querySelector('strong');
                 const title = titleEl ? titleEl.textContent : 'Chat';
                 const safeId = uuid.replace(/[^a-zA-Z0-9-]/g, '');
-                const div = document.createElement('div');
-                div.className = 'form-check mb-1';
-                div.innerHTML = `<input class="form-check-input chat-checkbox" type="checkbox" value="${escapeHtml(uuid)}" id="chat-${safeId}"><label class="form-check-label" for="chat-${safeId}">${escapeHtml(title)}</label>`;
+                const div = document.createElement('label');
+                div.className = 'sb-check';
+                div.innerHTML = `<input class="chat-checkbox" type="checkbox" value="${escapeHtml(uuid)}" id="chat-${safeId}"${uuid === activeUuid ? ' checked' : ''}><span>${escapeHtml(title)}</span>`;
                 chatSelectList.appendChild(div);
             });
         }
         if (selectAllChats) selectAllChats.checked = false;
+        const only = items.length === 1; if (only) { const c = chatSelectList.querySelector('.chat-checkbox'); if (c) c.checked = true; }
         clearModalEl.classList.add('is-open');
     });
 }

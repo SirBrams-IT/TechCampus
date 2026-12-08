@@ -138,6 +138,17 @@ def payment_poll(request, reference):
     return JsonResponse(_status_payload(pay))
 
 
+
+@login_required(login_url="login")
+@require_POST
+def payment_cancel(request, reference):
+    pay = get_object_or_404(Payment, reference=reference, student=request.user)
+    if pay.status == "pending":
+        pay.status = "cancelled"
+        pay.failure_reason = "Payment cancelled by user."
+        pay.save(update_fields=["status", "failure_reason"])
+    return JsonResponse(_status_payload(pay)) if _wants_json(request) else redirect("payment", user_id=pay.student_id, course_id=pay.course_id)
+
 # Legacy endpoint (old JS polled this with a checkout id). Accepts either our reference or the Daraja id.
 @login_required(login_url="login")
 def check_payment_status(request, user_id, course_id, checkout_id):

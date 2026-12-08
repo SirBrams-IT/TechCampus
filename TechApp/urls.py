@@ -15,6 +15,7 @@ urlpatterns = [
     path('register/', views.register, name='register'),
     path('login/', views.login, name='login'),
     path('post-login/', views.post_login_redirect, name="post_login_redirect"),
+    path('complete-profile/', views.complete_profile, name='complete_profile'),
     path('courses/', learning_views.courses, name='courses'),
     path('available_courses/<int:user_id>/',learning_views.available_courses, name='available_courses'),
     path("payment/<int:user_id>/<int:course_id>/", payment_views.payment, name="payment"), #payment
@@ -87,6 +88,7 @@ urlpatterns = [
     # ---- Payments (multi-gateway; M-Pesa Daraja stays the default) ----
     path("pay/<int:user_id>/<int:course_id>/start/", payment_views.payment_start, name="payment_start"),
     path("pay/poll/<str:reference>/", payment_views.payment_poll, name="payment_poll"),
+    path("pay/cancel/<str:reference>/", payment_views.payment_cancel, name="payment_cancel"),
     path("pay/return/<str:provider>/", payment_views.payment_return, name="payment_return"),
     path("pay/webhook/<str:provider>/", payment_views.payment_webhook, name="payment_webhook"),
 

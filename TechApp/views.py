@@ -422,6 +422,33 @@ def post_login_redirect(request):
         return redirect("login")
 
 
+# ---------- Forced profile completion (Google sign-up / incomplete accounts) ----------
+@login_required(login_url="login")
+def complete_profile(request):
+    from TechApp.forms import CompleteProfileForm, profile_is_complete
+
+    user = request.user
+    if user.is_superuser or profile_is_complete(user):
+        return redirect("post_login_redirect")
+
+    google = user.socialaccount_set.filter(provider="google").exists()
+
+    if request.method == "POST":
+        form = CompleteProfileForm(request.POST, instance=user)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            photo = request.FILES.get("profile_image")
+            if photo:
+                obj.profile_image = photo
+            obj.save()
+            messages.success(request, "Profile saved. You're all set!")
+            return redirect("post_login_redirect")
+    else:
+        form = CompleteProfileForm(instance=user)
+
+    return render(request, "complete_profile.html", {"form": form, "google": google})
+
+
 # ---------- Logout ----------
 def logout_view(request):
     auth_logout(request)
@@ -1087,7 +1114,8 @@ def contacts(request):
                     name=name,
                     email=email,
                     phone=phone,
-                    message=message
+                    subject=subject[:255],
+                    message=message[:300]
                 )
 
                 logger.info(f"✅ Contact saved successfully: {mycontact.id}")
@@ -1310,12 +1338,12 @@ def student_main(request):
 def admin_main(request):
     user_id = request.session.get('user_id')
     if not user_id:
-        return redirect('/mentor_login')
+        return redirect('login')
 
     try:
         admininfo = User.objects.get(id=user_id)
     except User.DoesNotExist:
-        return redirect('/mentor_login')
+        return redirect('login')
 
     return render(request, 'admin_main.html', {'admininfo': admininfo})
 

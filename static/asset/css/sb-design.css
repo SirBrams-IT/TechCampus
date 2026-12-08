@@ -452,3 +452,46 @@ a.sb-card, .sb-card--hover:hover { color: inherit; }
 .sb-google svg { width: 20px; height: 20px; flex: none; }
 .sb-google.is-loading { pointer-events: none; opacity: .75; }
 .sb-secure { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .7rem 0 0; font-size: .78rem; color: var(--sb-muted); }
+
+
+/* ==========================================================================
+   Brand lockup (logo mark + "SirBrams Tech Virtual Campus") — header & footer
+   ========================================================================== */
+.sb-brand { display: inline-flex; align-items: center; gap: .65rem; color: var(--sb-ink) !important; min-width: 0; text-decoration: none; }
+.sb-brand img { height: 40px; width: auto; max-width: none; object-fit: contain; display: block; flex: none; }
+.sb-brand__name { font-family: var(--sb-font-display); font-weight: 700; font-size: 1.08rem; line-height: 1.1; color: var(--sb-navy); letter-spacing: -.01em; white-space: nowrap; }
+.sb-brand__name em { font-style: normal; color: #b08f00; }
+@media (max-width: 575.98px) { .sb-brand img { height: 34px; } .sb-brand__name { font-size: .92rem; white-space: normal; max-width: 9.5em; } }
+.sb-footer .sb-brand { color: #fff !important; }
+.sb-footer .sb-brand img { background: #fff; border-radius: 10px; padding: 4px 6px; height: 44px; box-sizing: border-box; }
+.sb-footer .sb-brand__name { color: #fff; }
+.sb-footer .sb-brand__name em { color: var(--sb-gold); }
+.sb-footer__bar p { margin: 0; }
+
+/* ---------- Contact page ---------- */
+.sb-contact__side { display: grid; gap: 1rem; min-width: 0; }
+.sb-contact__card { padding: .35rem 1.4rem; }
+.sb-contact__card .sb-info { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--sb-line); color: inherit; text-decoration: none; }
+.sb-contact__card .sb-info:last-child { border-bottom: 0; }
+.sb-contact__card a.sb-info:hover .sb-ic { transform: translateY(-2px); }
+.sb-contact__card .sb-ic { flex: none; transition: transform .15s; }
+.sb-contact__card .sb-ic i { font-size: 1.3rem; line-height: 1; }
+.sb-info__txt { display: flex; flex-direction: column; min-width: 0; font-size: .93rem; color: var(--sb-ink-2); overflow-wrap: anywhere; }
+.sb-info__txt b { color: var(--sb-ink); font-size: .85rem; letter-spacing: .02em; margin-bottom: 1px; }
+.sb-contact .sb-map { margin: 0; }
+.sb-contact__form { padding: clamp(1.5rem, 3vw, 2.25rem); min-width: 0; }
+.sb-contact__form h2 { font-size: 1.5rem; font-weight: 700; margin: 0 0 .35rem; }
+.sb-contact__form > p { color: var(--sb-muted); margin-bottom: 1.2rem; }
+
+.sb-body > .sb-footer { margin-top: auto; }
+
+/* Header fit: brand title + links + buttons on one line */
+.sb-brand { flex: none; }
+.sb-links a.sb-link, .sb-nav__cta .sb-btn { white-space: nowrap; }
+.sb-links a.sb-link .bi { margin-right: .4rem !important; }
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .sb-links a.sb-link .bi { display: none; }
+  .sb-links a.sb-link { padding: .55rem .65rem; }
+  .sb-brand__name { font-size: .98rem; }
+  .sb-nav__cta .sb-btn .bi { display: none; }
+}

@@ -12,28 +12,41 @@
 
 <section class="sb-section">
   <div class="sb-container sb-contact">
-    <div>
-      <div class="sb-card" style="padding:.5rem 1.5rem">
-        <div class="sb-info"><span class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5
-        <div class="sb-info"><span class="sb-ic sb-ic--gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><div><b>Email</b><a href="mailto:support@sirbramstech.com">support@sirbramstech.com</a></div></div>
-        <div class="sb-info"><span class="sb-ic sb-ic--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div><b>Visit us</b>123 Education Lane, Nairobi, Kenya</div></div>
+    <div class="sb-contact__side">
+      <div class="sb-card sb-contact__card">
+        <a class="sb-info" href="tel:+254742524370">
+          <span class="sb-ic"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Call us</b><span>+254 742 524 370</span></span>
+        </a>
+        <a class="sb-info" href="mailto:support@sirbramstech.com">
+          <span class="sb-ic sb-ic--gold"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Email</b><span>support@sirbramstech.com</span></span>
+        </a>
+        <div class="sb-info">
+          <span class="sb-ic sb-ic--green"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Visit us</b><span>Nairobi, Kenya</span></span>
+        </div>
+        <div class="sb-info">
+          <span class="sb-ic"><i class="bi bi-clock" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Support hours</b><span>Mon&ndash;Sat, 8:00 am &ndash; 6:00 pm (EAT)</span></span>
+        </div>
       </div>
       <div class="sb-map">
         <iframe title="Map of Nairobi, Kenya" src="https://www.google.com/maps?q=Nairobi,Kenya&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
       </div>
     </div>
 
-    <div class="sb-card" style="padding:clamp(1.5rem,3vw,2.25rem)">
-      <h2 style="font-size:1.5rem;font-weight:800;margin:0 0 .35rem">Send us a message</h2>
+    <div class="sb-card sb-contact__form">
+      <h2>Send us a message</h2>
       <p>Fields marked * are required.</p>
       <form method="POST" action="{% url 'contacts' %}" data-sb-loading>
         {% csrf_token %}
         <div class="row g-3">
-          <div class="col-md-6"><label for="name" class="form-label">Your name *</label><input type="text" class="form-control" id="name" name="name" placeholder="Jane Wanjiku" autocomplete="name" required></div>
-          <div class="col-md-6"><label for="email" class="form-label">Email *</label><input type="email" class="form-control" id="email" name="email" placeholder="you@example.com" autocomplete="email" required></div>
-          <div class="col-md-6"><label for="phone" class="form-label">Phone</label><input type="tel" class="form-control" id="phone" name="phone" placeholder="07xx xxx xxx" autocomplete="tel"></div>
-          <div class="col-md-6"><label for="subject" class="form-label">Subject</label><input type="text" class="form-control" id="subject" name="subject" placeholder="What’s this about?"></div>
-          <div class="col-12"><label for="message" class="form-label">Message *</label><textarea class="form-control" id="message" name="message" rows="5" placeholder="Tell us how we can help…" required></textarea></div>
+          <div class="col-md-6"><label for="name" class="form-label">Your name *</label><input type="text" class="form-control" id="name" name="name" maxlength="100" placeholder="Jane Wanjiku" autocomplete="name" required></div>
+          <div class="col-md-6"><label for="email" class="form-label">Email *</label><input type="email" class="form-control" id="email" name="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required></div>
+          <div class="col-md-6"><label for="phone" class="form-label">Phone</label><input type="tel" class="form-control" id="phone" name="phone" maxlength="13" placeholder="07xx xxx xxx" autocomplete="tel"></div>
+          <div class="col-md-6"><label for="subject" class="form-label">Subject</label><input type="text" class="form-control" id="subject" name="subject" maxlength="255" placeholder="What’s this about?"></div>
+          <div class="col-12"><label for="message" class="form-label">Message *</label><textarea class="form-control" id="message" name="message" rows="5" maxlength="300" placeholder="Tell us how we can help…" required></textarea><div class="form-text text-end">Up to 300 characters</div></div>
           <div class="col-12"><button type="submit" class="sb-btn sb-btn--primary sb-btn--lg sb-btn--block">Send message</button></div>
         </div>
       </form>

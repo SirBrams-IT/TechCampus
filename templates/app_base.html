@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'asset/files/bootstrap/css/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'asset/files/bootstrap-icons/bootstrap-icons.css' %}">
+  <link rel="stylesheet" href="{% static 'asset/files/bootstrap-icons/bootstrap-icons.min.css' %}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="{% static 'asset/css/sb-design.css' %}">
   <link rel="stylesheet" href="{% static 'asset/css/sb-app.css' %}">
@@ -29,7 +29,8 @@
   <!-- ============ Sidebar ============ -->
   <aside class="ap-side" id="apSide" aria-label="Main navigation">
     <a class="ap-side__brand" href="{% if me.role == 'student' %}{% url 'student_dashboard' %}{% else %}{% url 'admin_dashboard' %}{% endif %}" aria-label="SirBrams Tech Virtual Campus">
-      <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus">
+      <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="">
+      <span class="ap-side__title">SirBrams Tech<br>Virtual Campus</span>
     </a>
 
     {% if me.role == 'student' %}
@@ -78,6 +79,7 @@
   <div class="ap-col">
     <header class="ap-top">
       <button class="ap-burger" id="apBurger" type="button" aria-label="Open menu" aria-controls="apSide" aria-expanded="false"><i class="bi bi-list"></i></button>
+      <a class="ap-top__brand" href="{% if me.role == 'student' %}{% url 'student_dashboard' %}{% else %}{% url 'admin_dashboard' %}{% endif %}"><img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt=""><span class="d-none d-md-inline">SirBrams Tech Virtual Campus</span></a>
       <form class="ap-search" role="search" method="get" action="{% if me.role == 'student' %}{% url 'available_courses' me.id %}{% else %}{% url 'manage_enrollments' %}{% endif %}">
         <i class="bi bi-search" aria-hidden="true"></i>
         <input type="search" name="q" placeholder="{% if me.role == 'student' %}Search courses{% else %}Search students, courses, receipts{% endif %}" aria-label="Search">
@@ -106,7 +108,7 @@
     </main>
 
     <footer class="ap-foot">
-      &copy; {% now "Y" %} SirBrams Tech Virtual Campus &middot; {% include "partials/powered_by.html" %}
+      &copy; {% now "Y" %} All rights reserved &middot; {% include "partials/powered_by.html" %}
     </footer>
   </div>
 </div>

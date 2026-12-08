@@ -191,6 +191,12 @@ SOCIALACCOUNT_PROVIDERS = {
 
 SOCIALACCOUNT_ADAPTER = "TechApp.adapters.CustomSocialAccountAdapter"
 
+# redirect_uri_mismatch fix: allauth builds the Google callback URL with this
+# protocol (its default is "http"), even when the site is served over HTTPS
+# behind Render's proxy. Google then sees http://.../accounts/google/login/callback/
+# which is not a registered redirect URI. Use https everywhere except local dev.
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if DEBUG else "https"
+
 # Recommended allauth settings
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_USERNAME_REQUIRED = True

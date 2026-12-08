@@ -17,7 +17,7 @@
   <form class="cp-card" method="post" enctype="multipart/form-data" id="cpForm" novalidate>
     {% csrf_token %}
     <div class="cp-brand">
-      <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="SirBrams Tech Virtual Campus">
+      <span class="sb-brand"><img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="" width="60" height="40"><span class="sb-brand__name">SirBrams Tech Virtual Campus</span></span>
       <span class="cp-step">Final step</span>
     </div>
     <h1>{% if google %}Welcome! Let’s finish your profile{% else %}Complete your profile{% endif %}</h1>
@@ -72,6 +72,7 @@
     </div>
   </form>
 </main>
+<footer style="text-align:center;font-size:.8rem;color:#64748b;padding:0 1rem 1.5rem">&copy; {% now "Y" %} SirBrams Tech Virtual Campus. All Rights Reserved.</footer>
 <script>
 (function () {
   var f = document.getElementById('cpForm'), bar = document.getElementById('cpBar');

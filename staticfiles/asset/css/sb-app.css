@@ -28,7 +28,7 @@ body.ap-body { padding-top: 0 !important; display: block !important; min-height:
   scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent;
 }
 .ap-side__brand { display: flex; align-items: center; gap: .7rem; padding: .35rem .5rem 1.1rem; }
-.ap-side__brand img { height: 44px; width: auto; display: block; background: #fff; border-radius: 12px; padding: 5px 10px; }
+.ap-side__brand img { height: 42px; width: auto; display: block; background: #fff; border-radius: 12px; padding: 4px 7px; flex: none; }
 .ap-side__label { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: rgba(255, 255, 255, .45); padding: 1rem .75rem .4rem; }
 .ap-nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .ap-nav a {
@@ -451,3 +451,30 @@ body.ap-body { padding-top: 0 !important; display: block !important; min-height:
 .cp-err { color: #b91c1c; font-size: .78rem; margin-top: .3rem; }
 .cp-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; flex-wrap: wrap; }
 .cp-foot a { font-size: .85rem; color: var(--sb-muted); }
+
+
+/* ---------- Brand title in sidebar, topbar and footer ---------- */
+.ap-side__brand { align-items: center; }
+.ap-side__brand .ap-side__title { color: #fff; font-family: var(--sb-font-display); font-weight: 700; font-size: .98rem; line-height: 1.15; letter-spacing: -.01em; }
+.ap-top__brand { display: none; align-items: center; gap: .5rem; min-width: 0; color: var(--sb-navy) !important; font-family: var(--sb-font-display); font-weight: 700; font-size: .9rem; line-height: 1.1; }
+.ap-top__brand img { height: 30px; width: auto; flex: none; }
+.ap-top__brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 991.98px) { .ap-top__brand { display: inline-flex; } .ap-search { display: none; } .ap-clock { display: none; } }
+.ap-foot__brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; color: var(--sb-navy); font-family: var(--sb-font-display); }
+.ap-foot__brand img { height: 22px; width: auto; }
+
+/* ---------- Chat pages (Messages + SirBrams AI): fill the viewport, keep input visible ---------- */
+@supports selector(:has(*)) {
+  body.ap-body:has(.sbm, .chat-layout) { height: 100vh; height: 100dvh; overflow: hidden; }
+  body.ap-body:has(.sbm, .chat-layout) .ap-shell,
+  body.ap-body:has(.sbm, .chat-layout) .ap-col { height: 100vh; height: 100dvh; min-height: 0; }
+  body.ap-body:has(.sbm, .chat-layout) .ap-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-top: .75rem; padding-bottom: .75rem; overflow: hidden; }
+  body.ap-body:has(.sbm, .chat-layout) .ap-main > .sbm,
+  body.ap-body:has(.sbm, .chat-layout) .ap-main > .chat-layout { flex: 1 1 auto; height: auto; min-height: 0; }
+  body.ap-body:has(.sbm, .chat-layout) .ap-foot { flex: none; padding: .5rem 1rem; }
+  @media (max-width: 991.98px) {
+    body.ap-body:has(.sbm, .chat-layout) .ap-main { padding-bottom: calc(var(--ap-bottom-h) + .5rem); }
+    body.ap-body:has(.sbm, .chat-layout) .ap-foot { display: none; }
+  }
+}
+.ap-top__brand span { white-space: normal; line-height: 1.1; max-width: 9.5em; }
