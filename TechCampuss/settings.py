@@ -278,7 +278,7 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 # --- Security Headers (HSTS & CSP) ---
 if not DEBUG:
-    SECURE_HSTS_SECONDS = 300
+    SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = False
     SECURE_HSTS_PRELOAD = False
     SECURE_SSL_REDIRECT = True
@@ -289,7 +289,8 @@ if not DEBUG:
 CONTENT_SECURITY_POLICY = {
     'DIRECTIVES': {
         'default-src': ("'self'",),
-        'script-src': ("'self'", "'unsafe-inline'"),
+        'script-src': ("'self'",),
+        'object-src': ("'none'",),
         'style-src': ("'self'", "'unsafe-inline'", 'https:'),
         'img-src': ("'self'", 'data:', 'https:'),
         'font-src': ("'self'", 'https:', 'data:'),
