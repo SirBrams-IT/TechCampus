@@ -87,6 +87,7 @@ LOGOUT_REDIRECT_URL = "login"
 # ⚙️ Middleware
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    'csp.middleware.CSPMiddleware',
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -273,3 +274,28 @@ FLUTTERWAVE_PAYMENT_OPTIONS = config("FLUTTERWAVE_PAYMENT_OPTIONS", default="")
 PAYMENTS_AUTO_APPROVE = config("PAYMENTS_AUTO_APPROVE", default=False, cast=bool)
 
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+
+# --- Security Headers (HSTS & CSP) ---
+if not DEBUG:
+    SECURE_HSTS_SECONDS = 300
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+CONTENT_SECURITY_POLICY = {
+    'DIRECTIVES': {
+        'default-src': ("'self'",),
+        'script-src': ("'self'", "'unsafe-inline'"),
+        'style-src': ("'self'", "'unsafe-inline'", 'https:'),
+        'img-src': ("'self'", 'data:', 'https:'),
+        'font-src': ("'self'", 'https:', 'data:'),
+        'connect-src': ("'self'", 'https:'),
+        'frame-ancestors': ("'self'",),
+        'base-uri': ("'self'",),
+        'form-action': ("'self'",),
+    }
+}
