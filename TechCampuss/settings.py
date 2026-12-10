@@ -40,7 +40,7 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     "sirbrams-tech-campus.onrender.com",
-    "techcampus-r82w.onrender.com",
+    
 ]
 
 # ✅ Force HTTPS in production (fixes Google OAuth mismatch)
