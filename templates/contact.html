@@ -1,0 +1,56 @@
+{% extends 'main-page.html' %}
+{% load static %}
+{% block title %}Contact Us | SirBrams Tech Virtual Campus{% endblock %}
+{% block body %}
+<section class="sb-pagehead">
+  <div class="sb-container">
+    <span class="sb-eyebrow">Contact</span>
+    <h1>We’d love to hear from you.</h1>
+    <p class="sb-lead">Questions about a course, enrolment or payments? Send us a message and we’ll get back to you as soon as possible.</p>
+  </div>
+</section>
+
+<section class="sb-section">
+  <div class="sb-container sb-contact">
+    <div class="sb-contact__side">
+      <div class="sb-card sb-contact__card">
+        <a class="sb-info" href="tel:+254742524370">
+          <span class="sb-ic"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Call us</b><span>+254 742 524 370</span></span>
+        </a>
+        <a class="sb-info" href="mailto:support@sirbramstech.com">
+          <span class="sb-ic sb-ic--gold"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Email</b><span>support@sirbramstech.com</span></span>
+        </a>
+        <div class="sb-info">
+          <span class="sb-ic sb-ic--green"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Visit us</b><span>Nairobi, Kenya</span></span>
+        </div>
+        <div class="sb-info">
+          <span class="sb-ic"><i class="bi bi-clock" aria-hidden="true"></i></span>
+          <span class="sb-info__txt"><b>Support hours</b><span>Mon&ndash;Sat, 8:00 am &ndash; 6:00 pm (EAT)</span></span>
+        </div>
+      </div>
+      <div class="sb-map">
+        <iframe title="Map of Nairobi, Kenya" src="https://www.google.com/maps?q=Nairobi,Kenya&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <div class="sb-card sb-contact__form">
+      <h2>Send us a message</h2>
+      <p>Fields marked * are required.</p>
+      <form method="POST" action="{% url 'contacts' %}" data-sb-loading>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6"><label for="name" class="form-label">Your name *</label><input type="text" class="form-control" id="name" name="name" maxlength="100" placeholder="Jane Wanjiku" autocomplete="name" required></div>
+          <div class="col-md-6"><label for="email" class="form-label">Email *</label><input type="email" class="form-control" id="email" name="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required></div>
+          <div class="col-md-6"><label for="phone" class="form-label">Phone</label><input type="tel" class="form-control" id="phone" name="phone" maxlength="13" placeholder="07xx xxx xxx" autocomplete="tel"></div>
+          <div class="col-md-6"><label for="subject" class="form-label">Subject</label><input type="text" class="form-control" id="subject" name="subject" maxlength="255" placeholder="What’s this about?"></div>
+          <div class="col-12"><label for="message" class="form-label">Message *</label><textarea class="form-control" id="message" name="message" rows="5" maxlength="300" placeholder="Tell us how we can help…" required></textarea><div class="form-text text-end">Up to 300 characters</div></div>
+          <div class="col-12"><button type="submit" class="sb-btn sb-btn--primary sb-btn--lg sb-btn--block">Send message</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

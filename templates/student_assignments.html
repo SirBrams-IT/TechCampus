@@ -1,0 +1,30 @@
+{% extends 'student-main.html' %}
+{% load sb_tags %}
+{% block title %}Assignments | SirBrams Tech{% endblock %}
+{% block content %}
+<div class="ap-head"><div><div class="ap-crumb"><a href="{% url 'student_dashboard' %}">Dashboard</a><span>/</span>Assignments</div><h1>Assignments</h1></div></div>
+<nav class="ap-tabs mb-3" aria-label="Filter">
+  <a class="{% if tab == 'all' %}is-active{% endif %}" href="?s=all">All ({{ all_count }})</a>
+  <a class="{% if tab == 'todo' %}is-active{% endif %}" href="?s=todo">To do ({{ counts.todo }})</a>
+  <a class="{% if tab == 'submitted' %}is-active{% endif %}" href="?s=submitted">Submitted ({{ counts.submitted }})</a>
+  <a class="{% if tab == 'graded' %}is-active{% endif %}" href="?s=graded">Graded ({{ counts.graded }})</a>
+</nav>
+{% if assignments %}
+<div class="ap-card"><div class="ap-list">
+  {% for a in assignments %}
+  <a class="ap-row" href="{% url 'assignment_detail' a.id %}" style="color:inherit;text-decoration:none">
+    <span class="ap-stat__ic {% if a.state == 'graded' %}ap-stat__ic--green{% elif a.state == 'late' %}ap-stat__ic--red{% elif a.state == 'returned' %}ap-stat__ic--gold{% endif %}"><i class="bi {% if a.state == 'graded' %}bi-check2-circle{% elif a.state == 'submitted' %}bi-send-check{% else %}bi-pencil-square{% endif %}"></i></span>
+    <div class="ap-row__main"><b>{{ a.title }}</b><div class="small text-muted">{{ a.course.title }}{% if a.module %} · {{ a.module.title }}{% endif %}</div>
+      <div class="ap-due">{% if a.due_date %}<i class="bi bi-calendar-event"></i>Due {{ a.due_date|nairobi }}{% else %}No deadline{% endif %}</div></div>
+    {% if a.state == 'graded' %}<span class="ap-score">{{ a.sub.score|floatformat:"-1" }}<small class="text-muted">/{{ a.max_score }}</small></span>
+    {% elif a.state == 'submitted' %}<span class="ap-badge ap-badge--info">Submitted</span>
+    {% elif a.state == 'returned' %}<span class="ap-badge ap-badge--warn">Rework needed</span>
+    {% elif a.state == 'late' %}<span class="ap-badge ap-badge--bad">Overdue</span>
+    {% else %}<span class="ap-badge ap-badge--navy">To do</span>{% endif %}
+  </a>
+  {% endfor %}
+</div></div>
+{% else %}
+<div class="ap-card ap-empty"><i class="bi bi-clipboard-check" style="font-size:2rem"></i><h3>Nothing here</h3><p>{% if all_count %}No assignments in this view.{% else %}Assignments from your approved courses will show up here.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

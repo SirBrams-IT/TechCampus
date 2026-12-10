@@ -1,0 +1,26 @@
+{% extends 'admin_main.html' %}
+{% load sb_tags %}
+{% block title %}{% if a %}Edit{% else %}New{% endif %} assignment{% endblock %}
+{% block content %}
+<div class="ap-head"><div><div class="ap-crumb"><a href="{% url 'mentor_assignments' %}">Assignments</a><span>/</span>{% if a %}Edit{% else %}New{% endif %}</div><h1>{% if a %}Edit assignment{% else %}New assignment{% endif %}</h1></div></div>
+<form class="ap-card ap-form ap-form--2" method="post" enctype="multipart/form-data" data-busy style="max-width:860px">
+  {% csrf_token %}
+  <div class="ap-field"><label for="course">Course</label><select class="form-select" id="course" name="course" required><option value="">Choose a course</option>{% for c in courses %}<option value="{{ c.id }}" {% if a.course_id == c.id or initial_course == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>{% endfor %}</select></div>
+  <div class="ap-field"><label for="module">Module (optional)</label><select class="form-select" id="module" name="module"><option value="">Whole course</option>{% for m in modules %}<option value="{{ m.id }}" data-course="{{ m.course_id }}" {% if a.module_id == m.id %}selected{% endif %}>{{ m.course.title|truncatechars:22 }} · {{ m.title }}</option>{% endfor %}</select></div>
+  <div class="ap-field ap-wide"><label for="title">Title</label><input class="form-control" id="title" name="title" maxlength="200" required value="{{ a.title }}"></div>
+  <div class="ap-field ap-wide"><label for="instructions">Instructions</label><textarea class="form-control" id="instructions" name="instructions" rows="7" placeholder="What should students do? What does a good answer look like?">{{ a.instructions }}</textarea></div>
+  <div class="ap-field"><label for="due_date">Deadline (Nairobi time)</label><input class="form-control" id="due_date" name="due_date" type="datetime-local" value="{{ a.due_date|nairobi_input }}"></div>
+  <div class="ap-field"><label for="max_score">Max score</label><input class="form-control" id="max_score" name="max_score" type="number" min="1" max="1000" value="{{ a.max_score|default:100 }}"></div>
+  <div class="ap-field ap-wide"><label>Brief / attachment</label><label class="ap-drop"><i class="bi bi-paperclip"></i><span data-file-name data-empty="{% if a.attachment %}Replace current brief{% else %}Choose a file (optional){% endif %}">{% if a.attachment %}Replace current brief{% else %}Choose a file (optional){% endif %}</span><input type="file" name="attachment" hidden></label></div>
+  <div class="ap-field"><label class="ap-check"><input type="checkbox" name="allow_late" {% if not a or a.allow_late %}checked{% endif %}> Accept late submissions</label></div>
+  <div class="ap-field"><label class="ap-check"><input type="checkbox" name="is_published" {% if not a or a.is_published %}checked{% endif %}> Published (students are notified when first published)</label></div>
+  <div class="ap-wide ap-actions"><button class="btn btn-primary" type="submit">Save assignment</button><a class="btn btn-outline-secondary" href="{% url 'mentor_assignments' %}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script nonce="{{ request.csp_nonce }}">
+(function(){var c=document.getElementById('course'),m=document.getElementById('module');if(!c||!m)return;
+function f(){[].forEach.call(m.options,function(o){if(!o.value)return;var ok=!c.value||o.dataset.course===c.value;o.hidden=!ok;o.disabled=!ok;if(!ok&&o.selected)m.value='';});}
+c.addEventListener('change',f);f();})();
+</script>
+{% endblock %}

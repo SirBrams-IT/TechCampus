@@ -1,0 +1,85 @@
+{% extends 'student-main.html' %}
+{% load sb_tags %}
+{% block title %}{{ course.title }} | Learning{% endblock %}
+{% block content %}
+<div class="ap-head">
+  <div><div class="ap-crumb"><a href="{% url 'mycourses' studentinfo.id %}">My courses</a><span>/</span>{{ course.title }}</div><h1>{{ course.title }}</h1></div>
+  <div class="d-flex align-items-center gap-3">
+    <div class="ap-ring" id="ring" style="--p:{{ percent }}"><b id="ringTxt" style="font-size:.8rem">{{ percent }}%</b></div>
+    <div class="small text-muted"><b id="doneTxt" class="text-dark">{{ done }}</b> / {{ total }} lessons<br>{% if mentor %}<a href="{% url 'messages_page' %}">Message {{ mentor.name|default:mentor.username }}</a>{% endif %}</div>
+  </div>
+</div>
+
+<div class="ap-player">
+  <div>
+    {% if lesson %}
+    <div class="ap-card ap-card--flush">
+      {% if lesson.video_type == 'youtube' and lesson.youtube_embed_url %}
+        <div class="ap-video"><iframe src="{{ lesson.youtube_embed_url }}" referrerpolicy="strict-origin-when-cross-origin" title="{{ lesson.title }}" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>
+      {% elif lesson.video_type == 'upload' and lesson.video %}
+        <div class="ap-video"><video controls preload="metadata" style="width:100%;height:100%" src="{{ lesson.video.url }}"></video></div>
+      {% endif %}
+      <div style="padding:1.25rem">
+        <div class="ap-lesson__bar">
+          <div><small class="text-muted">Lesson {{ lesson_number }} of {{ lesson_total }}</small><h2>{{ lesson.title }}</h2></div>
+          <label class="ap-check"><input type="checkbox" id="doneBox" {% if lesson.done %}checked{% endif %} data-url="{% if lesson.id %}{% url 'lesson_toggle' lesson.id %}{% else %}#{% endif %}"> Mark as complete</label>
+        </div>
+        {% if lesson.content %}<div class="ap-prose">{{ lesson.content|linebreaks }}</div>{% endif %}
+        {% if lesson.notes or lesson.recording or lesson.links %}
+        <div class="ap-actions mt-3">
+          {% if lesson.notes %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ lesson.notes_download_url }}"><i class="bi bi-file-earmark-text"></i> Notes</a>{% endif %}
+          {% if lesson.recording %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ lesson.recording.url }}"><i class="bi bi-camera-video"></i> Class recording</a>{% endif %}
+          {% for l in lesson.links %}{% if l.url %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ l.url }}"><i class="bi bi-link-45deg"></i> {{ l.title|default:"Resource" }}</a>{% else %}<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ l }}"><i class="bi bi-link-45deg"></i> Resource</a>{% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        <div class="ap-lesson__nav">
+          {% if prev_lesson %}<a class="btn btn-outline-secondary" href="?lesson={{ prev_lesson.id }}"><i class="bi bi-arrow-left"></i> Previous</a>{% else %}<span></span>{% endif %}
+          {% if next_lesson %}<a class="btn btn-primary" href="?lesson={{ next_lesson.id }}">Next lesson <i class="bi bi-arrow-right"></i></a>{% elif finished %}<a class="btn btn-primary" href="{% url 'student_assignments' %}">Finish with assignments</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="ap-card ap-empty"><i class="bi bi-hourglass-split" style="font-size:2rem"></i><h3>Lessons are coming</h3><p>Your mentor hasn't published lessons yet. You'll see them here as soon as they do.</p></div>
+    {% endif %}
+
+    {% if assignments %}
+    <div class="ap-card mt-3"><div class="ap-card__head"><h3 class="ap-card__title">Assignments</h3></div>
+      <div class="ap-list">
+        {% for a in assignments %}<a class="ap-row" href="{% url 'assignment_detail' a.id %}" style="color:inherit"><div class="ap-row__main"><b>{{ a.title }}</b><div class="ap-due">{% if a.due_date %}<i class="bi bi-calendar-event"></i>Due {{ a.due_date|nairobi }}{% else %}No deadline{% endif %}</div></div>
+          {% if a.sub %}{% if a.sub.status == 'graded' %}<span class="ap-badge ap-badge--ok">{{ a.sub.score|floatformat:"-1" }}/{{ a.max_score }}</span>{% elif a.sub.status == 'returned' %}<span class="ap-badge ap-badge--warn">Rework</span>{% else %}<span class="ap-badge ap-badge--info">Submitted</span>{% endif %}{% else %}<span class="ap-badge {% if a.is_overdue %}ap-badge--bad{% else %}ap-badge--navy{% endif %}">{% if a.is_overdue %}Overdue{% else %}To do{% endif %}</span>{% endif %}</a>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="ap-card ap-card--flush ap-curr" aria-label="Course content">
+    {% for m in modules %}
+    <details class="ap-mod" {% if m.is_open %}open{% endif %}>
+      <summary><span>{{ forloop.counter }}. {{ m.title }}</span><small data-mod="{{ m.id }}">{{ m.done_count }}/{{ m.total }}</small></summary>
+      {% for l in m.lesson_list %}<a class="ap-les {% if l.done %}is-done{% endif %} {% if l.is_current %}is-current{% endif %}" href="?lesson={{ l.id }}" data-lesson="{{ l.id }}"><span class="ap-les__dot"></span>{{ l.title }}</a>{% endfor %}
+    </details>
+    {% empty %}<div class="ap-empty">No modules yet.</div>{% endfor %}
+  </aside>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script nonce="{{ request.csp_nonce }}">
+(function(){
+  var box=document.getElementById('doneBox'); if(!box) return;
+  function csrf(){var m=document.cookie.match(/csrftoken=([^;]+)/);return m?m[1]:'{{ csrf_token }}';}
+  box.addEventListener('change',function(){
+    var want=box.checked, fd=new FormData(); fd.append('completed',want?'true':'false');
+    box.disabled=true;
+    fetch(box.dataset.url,{method:'POST',body:fd,headers:{'X-CSRFToken':csrf(),'X-Requested-With':'XMLHttpRequest'},credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(d){
+      if(!d.ok) throw 0;
+      document.getElementById('ring').style.setProperty('--p',d.percent);
+      document.getElementById('ringTxt').textContent=d.percent+'%';
+      document.getElementById('doneTxt').textContent=d.done;
+      var cur=document.querySelector('.ap-les[data-lesson="{{ lesson.id|default:0 }}"]'); if(cur) cur.classList.toggle('is-done',d.completed);
+    }).catch(function(){box.checked=!want;alert('Could not save your progress. Check your connection and try again.');})
+    .then(function(){box.disabled=false;});
+  });
+})();
+</script>
+{% endblock %}

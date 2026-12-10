@@ -1,0 +1,74 @@
+{% extends 'student-main.html' %}
+{% load sb_tags %}
+{% block title %}My courses | SirBrams Tech{% endblock %}
+{% block content %}
+<div class="ap-head">
+  <div>
+    <div class="ap-crumb"><a href="{% url 'student_dashboard' %}">Dashboard</a><span>/</span>My courses</div>
+    <h1>My courses</h1>
+    <p>Pick up where you left off and track your progress.</p>
+  </div>
+  <div class="ap-actions"><a class="btn btn-outline-secondary" href="{% url 'available_courses' studentinfo.id %}"><i class="bi bi-compass"></i>Browse more courses</a></div>
+</div>
+
+{% if enrollments %}
+<div class="mc-summary" aria-label="Summary">
+  <span class="mc-pill"><b>{{ enrollments|length }}</b> enrolled</span>
+  <span class="mc-pill"><b>{{ active_count }}</b> active</span>
+  {% if waiting_count %}<span class="mc-pill"><b>{{ waiting_count }}</b> awaiting approval</span>{% endif %}
+</div>
+
+<div class="mc-grid">
+  {% for e in enrollments %}
+  <article class="mc-card">
+    <div class="mc-card__cover">
+      {% if e.course.course_images %}<img src="{{ e.course.course_images.url }}" alt="" loading="lazy">{% else %}<i class="bi bi-code-slash" aria-hidden="true"></i>{% endif %}
+      <span class="ap-badge ap-badge--{{ e.status|enrol_badge }}">{{ e.status|enrol_label }}</span>
+    </div>
+    <div class="mc-card__body">
+      <div>
+        <h3>{{ e.course.title }}</h3>
+        <div class="mc-card__meta">
+          <span><i class="bi bi-person"></i>{{ e.course.mentor.name|default:e.course.mentor.username }}</span>
+          {% if e.course.duration %}<span><i class="bi bi-clock"></i>{{ e.course.duration }}</span>{% endif %}
+        </div>
+      </div>
+
+      {% if e.has_access %}
+        <div>
+          <div class="ap-prog ap-prog--green"><span style="width:{{ e.pct }}%"></span></div>
+          <div class="ap-prog__meta"><span>{{ e.done }} of {{ e.total }} lesson{{ e.total|pluralize }}</span><span>{{ e.pct }}%</span></div>
+        </div>
+        <div class="mc-card__cta">
+          <a class="btn btn-primary" href="{% url 'learning' studentinfo.id e.course.id %}{% if e.next_lesson %}?lesson={{ e.next_lesson.id }}{% endif %}">
+            <i class="bi bi-play-circle"></i>{% if e.pct == 100 and e.total %}Review course{% elif e.done %}Resume learning{% else %}Start learning{% endif %}
+          </a>
+          <a class="btn btn-outline-secondary" href="{% url 'student_assignments' %}">{% if e.open_assignments %}{{ e.open_assignments }} open assignment{{ e.open_assignments|pluralize }}{% else %}Assignments{% endif %}</a>
+          <a class="btn btn-outline-secondary" href="{% url 'enrollment_receipt' e.id %}" aria-label="Receipt" title="Receipt"><i class="bi bi-receipt"></i></a>
+        </div>
+      {% elif e.is_paid %}
+        <p class="mc-card__note">Payment received. Your mentor is reviewing your enrolment, and lessons unlock as soon as it is approved.</p>
+        <div class="mc-card__cta">
+          <a class="btn btn-primary" href="#" aria-disabled="true" tabindex="-1"><i class="bi bi-hourglass-split"></i>Start learning</a>
+          <a class="btn btn-outline-secondary" href="{% url 'enrollment_receipt' e.id %}"><i class="bi bi-receipt"></i>Receipt</a>
+        </div>
+      {% elif e.status == 'rejected' %}
+        <p class="mc-card__note">This enrolment was declined. Please message your mentor or contact support.</p>
+        <div class="mc-card__cta"><a class="btn btn-outline-secondary" href="{% url 'messages_page' %}"><i class="bi bi-chat-dots"></i>Message mentor</a></div>
+      {% else %}
+        <p class="mc-card__note">Your payment wasn't completed yet. Finish it to unlock the lessons.</p>
+        <div class="mc-card__cta"><a class="btn btn-primary" href="{% url 'payment' studentinfo.id e.course.id %}"><i class="bi bi-credit-card"></i>Complete payment</a></div>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="ap-card ap-empty">
+  <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+  <h3>No courses yet</h3>
+  <p>Pick a course and start learning today.</p>
+  <a class="btn btn-primary" href="{% url 'available_courses' studentinfo.id %}">Browse courses</a>
+</div>
+{% endif %}
+{% endblock %}

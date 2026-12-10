@@ -1,0 +1,159 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}SirBrams Tech Virtual Campus{% endblock %}</title>
+  <meta name="description" content="Your SirBrams Tech Virtual Campus workspace.">
+  <link rel="icon" type="image/png" href="{% static 'assets/img/SirBrams_Logo.png' %}">
+  {% include "partials/pwa_head.html" %}
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'asset/files/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'asset/files/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'asset/css/sb-design.css' %}">
+  <link rel="stylesheet" href="{% static 'asset/css/sb-app.css' %}">
+  <style>:root { --sbm-top: calc(var(--ap-top-h) + 2.2rem); --chat-top: calc(var(--ap-top-h) + 2.2rem); }
+    @media (max-width: 991.98px) { :root { --sbm-top: calc(var(--ap-top-h) + var(--ap-bottom-h) + 2rem); --chat-top: calc(var(--ap-top-h) + var(--ap-bottom-h) + 2rem); } }</style>
+  <script src="{% static 'asset/files/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="sb-body ap-body">
+{% with me=request.user current=request.resolver_match.url_name %}
+<a class="sb-skip" href="#main">Skip to content</a>
+
+<div class="ap-shell">
+  <!-- ============ Sidebar ============ -->
+  <aside class="ap-side" id="apSide" aria-label="Main navigation">
+    <a class="ap-side__brand" href="{% if me.role == 'student' %}{% url 'student_dashboard' %}{% else %}{% url 'admin_dashboard' %}{% endif %}" aria-label="SirBrams Tech Virtual Campus">
+      <img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt="">
+      <span class="ap-side__title">SirBrams Tech<br>Virtual Campus</span>
+    </a>
+
+    {% if me.role == 'student' %}
+    <div class="ap-side__label">Learn</div>
+    <ul class="ap-nav">
+      <li><a href="{% url 'student_dashboard' %}" class="{% if current == 'student_dashboard' %}is-active{% endif %}"><i class="bi bi-grid-1x2"></i>Dashboard</a></li>
+      <li><a href="{% url 'available_courses' me.id %}" class="{% if current == 'available_courses' or current == 'payment' or current == 'payment_status' %}is-active{% endif %}"><i class="bi bi-compass"></i>Browse courses</a></li>
+      <li><a href="{% url 'mycourses' me.id %}" class="{% if current == 'mycourses' or current == 'learning' %}is-active{% endif %}"><i class="bi bi-journal-bookmark"></i>My learning</a></li>
+      <li><a href="{% url 'student_assignments' %}" class="{% if current == 'student_assignments' or current == 'assignment_detail' %}is-active{% endif %}"><i class="bi bi-pencil-square"></i>Assignments</a></li>
+    </ul>
+    <div class="ap-side__label">Connect</div>
+    <ul class="ap-nav">
+      <li><a href="{% url 'messages_page' %}" class="{% if current == 'messages_page' %}is-active{% endif %}"><i class="bi bi-chat-dots"></i>Messages<span class="ap-count" data-unread></span></a></li>
+      <li><a href="{% url 'chatbot' %}" class="{% if current == 'chatbot' %}is-active{% endif %}"><i class="bi bi-stars"></i>SirBrams AI</a></li>
+      <li><a href="{% url 'student_profile' me.id %}" class="{% if current == 'student_profile' %}is-active{% endif %}"><i class="bi bi-person-circle"></i>My profile</a></li>
+    </ul>
+    {% else %}
+    <div class="ap-side__label">Teach</div>
+    <ul class="ap-nav">
+      <li><a href="{% url 'admin_dashboard' %}" class="{% if current == 'admin_dashboard' %}is-active{% endif %}"><i class="bi bi-grid-1x2"></i>Dashboard</a></li>
+      <li><a href="{% url 'mentor_courses' me.id %}" class="{% if current == 'mentor_courses' or current == 'add_course' or current == 'mentor_course_progress' %}is-active{% endif %}"><i class="bi bi-journal-richtext"></i>My courses</a></li>
+      <li><a href="{% url 'manage_enrollments' %}" class="{% if current == 'manage_enrollments' %}is-active{% endif %}"><i class="bi bi-patch-check"></i>Enrolments &amp; payments</a></li>
+      <li><a href="{% url 'mentor_assignments' %}" class="{% if current == 'mentor_assignments' or current == 'assignment_form' or current == 'assignment_submissions' %}is-active{% endif %}"><i class="bi bi-pencil-square"></i>Assignments</a></li>
+      <li><a href="{% url 'registered_students' %}" class="{% if current == 'registered_students' or current == 'records' %}is-active{% endif %}"><i class="bi bi-mortarboard"></i>Students</a></li>
+    </ul>
+    <div class="ap-side__label">Connect</div>
+    <ul class="ap-nav">
+      <li><a href="{% url 'messages_page' %}" class="{% if current == 'messages_page' %}is-active{% endif %}"><i class="bi bi-chat-dots"></i>Messages<span class="ap-count" data-unread></span></a></li>
+      <li><a href="{% url 'contact_messages' %}" class="{% if current == 'contact_messages' %}is-active{% endif %}"><i class="bi bi-inbox"></i>Website inbox</a></li>
+      <li><a href="{% url 'chatbot' %}" class="{% if current == 'chatbot' %}is-active{% endif %}"><i class="bi bi-stars"></i>SirBrams AI</a></li>
+      <li><a href="{% url 'mentor_profile' me.id %}" class="{% if current == 'mentor_profile' %}is-active{% endif %}"><i class="bi bi-person-circle"></i>My profile</a></li>
+    </ul>
+    {% endif %}
+
+    <div class="ap-side__foot">
+      <div class="ap-me">
+        {% if me.profile_image %}<img class="ap-avatar" src="{{ me.profile_image.url }}" alt="">{% else %}<span class="ap-avatar" aria-hidden="true">{{ me.name|default:me.username|slice:":1"|upper }}</span>{% endif %}
+        <div class="ap-me__txt"><b>{{ me.name|default:me.username }}</b><small>{% if me.role == 'student' %}{{ me.student_number|default:"Student" }}{% else %}{{ me.mentor_id|default:"Mentor" }}{% endif %}</small></div>
+      </div>
+      <ul class="ap-nav ap-signout"><li><a href="{% url 'logout_view' %}" data-bs-toggle="modal" data-bs-target="#logoutModal"><i class="bi bi-box-arrow-right"></i>Sign out</a></li></ul>
+    </div>
+  </aside>
+  <div class="ap-scrim" id="apScrim"></div>
+
+  <!-- ============ Column ============ -->
+  <div class="ap-col">
+    <header class="ap-top">
+      <button class="ap-burger" id="apBurger" type="button" aria-label="Open menu" aria-controls="apSide" aria-expanded="false"><i class="bi bi-list"></i></button>
+      <a class="ap-top__brand" href="{% if me.role == 'student' %}{% url 'student_dashboard' %}{% else %}{% url 'admin_dashboard' %}{% endif %}"><img src="{% static 'assets/img/SirBrams_Logo.png' %}" alt=""><span class="d-none d-md-inline">SirBrams Tech Virtual Campus</span></a>
+      <form class="ap-search" role="search" method="get" action="{% if me.role == 'student' %}{% url 'available_courses' me.id %}{% else %}{% url 'manage_enrollments' %}{% endif %}">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" placeholder="{% if me.role == 'student' %}Search courses{% else %}Search students, courses, receipts{% endif %}" aria-label="Search">
+      </form>
+      <div class="ap-top__r">
+        <span class="ap-clock current-time" title="Nairobi time"></span>
+        <a class="ap-iconbtn" href="{% url 'messages_page' %}" aria-label="Messages"><i class="bi bi-chat-dots"></i><span class="ap-dot" data-unread></span></a>
+        <a class="ap-iconbtn d-none d-sm-inline-grid" href="{% url 'chatbot' %}" aria-label="SirBrams AI"><i class="bi bi-stars"></i></a>
+        <div class="dropdown">
+          <button class="ap-profile" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+            {% if me.profile_image %}<img class="ap-avatar" src="{{ me.profile_image.url }}" alt="">{% else %}<span class="ap-avatar" aria-hidden="true">{{ me.name|default:me.username|slice:":1"|upper }}</span>{% endif %}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end ap-menu">
+            <li class="dropdown-header"><b class="d-block text-dark">{{ me.name|default:me.username }}</b><small>{{ me.email }}</small></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% if me.role == 'student' %}{% url 'student_profile' me.id %}{% else %}{% url 'mentor_profile' me.id %}{% endif %}"><i class="bi bi-person"></i>My profile</a></li>
+            <li><a class="dropdown-item" href="{% url 'index' %}"><i class="bi bi-house"></i>Public website</a></li>
+            <li><a class="dropdown-item text-danger" href="{% url 'logout_view' %}" data-bs-toggle="modal" data-bs-target="#logoutModal"><i class="bi bi-box-arrow-right"></i>Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="ap-main" id="main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="ap-foot">
+      &copy; {% now "Y" %} All rights reserved &middot; {% include "partials/powered_by.html" %}
+    </footer>
+  </div>
+</div>
+
+<!-- ============ Mobile bottom tabs ============ -->
+<nav class="ap-bottom" aria-label="Quick navigation">
+  {% if me.role == 'student' %}
+  <a href="{% url 'student_dashboard' %}" class="{% if current == 'student_dashboard' %}is-active{% endif %}"><i class="bi bi-grid-1x2"></i>Home</a>
+  <a href="{% url 'available_courses' me.id %}" class="{% if current == 'available_courses' %}is-active{% endif %}"><i class="bi bi-compass"></i>Browse</a>
+  <a href="{% url 'mycourses' me.id %}" class="{% if current == 'mycourses' or current == 'learning' %}is-active{% endif %}"><i class="bi bi-journal-bookmark"></i>Learning</a>
+  {% else %}
+  <a href="{% url 'admin_dashboard' %}" class="{% if current == 'admin_dashboard' %}is-active{% endif %}"><i class="bi bi-grid-1x2"></i>Home</a>
+  <a href="{% url 'mentor_courses' me.id %}" class="{% if current == 'mentor_courses' %}is-active{% endif %}"><i class="bi bi-journal-richtext"></i>Courses</a>
+  <a href="{% url 'manage_enrollments' %}" class="{% if current == 'manage_enrollments' %}is-active{% endif %}"><i class="bi bi-patch-check"></i>Enrolments</a>
+  {% endif %}
+  <a href="{% url 'messages_page' %}" class="{% if current == 'messages_page' %}is-active{% endif %}"><i class="bi bi-chat-dots"></i>Chat<span class="ap-count" data-unread></span></a>
+  <a href="#" id="apMore"><i class="bi bi-list"></i>More</a>
+</nav>
+
+<!-- ============ Logout modal ============ -->
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content text-center p-3">
+      <div class="modal-body">
+        <span class="ap-stat__ic ap-stat__ic--red mx-auto mb-3" style="width:56px;height:56px"><i class="bi bi-box-arrow-right"></i></span>
+        <h5 id="logoutModalLabel" class="mb-1">Sign out?</h5>
+        <p class="text-secondary small mb-4">You can sign back in any time.</p>
+        <div class="d-grid gap-2">
+          <a href="{% url 'logout_view' %}" class="sb-btn sb-btn--primary text-white">Yes, sign out</a>
+          <button type="button" class="sb-btn sb-btn--ghost" data-bs-dismiss="modal">Stay signed in</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sb-toasts" id="sbToasts" aria-live="polite"></div>
+{% for message in messages %}<span hidden data-sb-message="{{ message }}" data-sb-tags="{{ message.tags }}"></span>{% endfor %}
+{% endwith %}
+
+<script src="{% static 'asset/js/sb-ui.js' %}"></script>
+<script src="{% static 'asset/js/sb-app.js' %}"></script>
+<script src="{% static 'asset/js/inactivity.js' %}"></script>
+<script src="{% static 'asset/js/sb-pwa.js' %}"></script>
+{% block extra_js %}{% endblock %}
+<script nonce="{{ request.csp_nonce }}">document.addEventListener('click',function(e){var tab=e.target.closest('[data-bs-toggle="tab"],[data-bs-toggle="pill"]');if(tab){e.preventDefault();var sel=tab.getAttribute('data-bs-target')||tab.getAttribute('href');var nav=tab.closest('.nav,.nav-tabs,.nav-pills,[role="tablist"]');if(nav)nav.querySelectorAll('.nav-link').forEach(function(l){l.classList.remove('active');});tab.classList.add('active');var pane=sel&&document.querySelector(sel);if(pane&&pane.parentElement){Array.from(pane.parentElement.children).forEach(function(c){c.classList.remove('show','active');});pane.classList.add('show','active');}return;}var btn=e.target.closest('.ap-profile,[data-bs-toggle="dropdown"]');document.querySelectorAll('.dropdown-menu').forEach(function(m){if(btn&&m.parentElement&&m.parentElement.contains(btn)){var open=m.classList.contains('show');m.classList.toggle('show',!open);m.style.display=open?'':'block';m.style.position='absolute';m.style.right='0';m.style.top='calc(100% + 6px)';m.style.zIndex='1060';}else{m.classList.remove('show');m.style.display='';}});var mt=e.target.closest('[data-bs-toggle="modal"]');if(mt){var ms=mt.getAttribute('data-bs-target')||mt.getAttribute('href');var md=ms&&document.querySelector(ms);if(md){e.preventDefault();md.classList.add('show');md.style.display='block';md.style.background='rgba(11,16,32,.55)';md.removeAttribute('aria-hidden');}}var mdc=e.target.closest('[data-bs-dismiss="modal"]');if(mdc){var m2=mdc.closest('.modal');if(m2){m2.classList.remove('show');m2.style.display='none';}}});</script>
+</body>
+</html>
