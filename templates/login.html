@@ -27,6 +27,7 @@
 
       <form id="loginForm" method="POST" action="{% url 'login' %}" autocomplete="off">
         {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         <div class="mb-3">
           <label for="username" class="form-label">Username or email</label>
           <input type="text" name="username" class="form-control" id="username" placeholder="Enter your username or email" autocomplete="username" required>
@@ -48,13 +49,6 @@
 {% endblock %}
 
 {% block extra_js %}
-{% if redirect_url %}
-<script nonce="{{ request.csp_nonce }}">
-document.addEventListener("DOMContentLoaded", function () {
-  setTimeout(function () { window.location.href = "{{ redirect_url }}"; }, 1500);
-});
-</script>
-{% endif %}
 <script nonce="{{ request.csp_nonce }}">
 (function () {
   var pw = document.getElementById("password"), icon = document.getElementById("togglePasswordIcon");
@@ -69,7 +63,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var bar=document.getElementById("topSlideBarContainer"); if(bar) bar.style.display="block";
     btn.classList.add("is-loading"); form.submit();
   }
-  btn.addEventListener("click", submit);
+  btn.addEventListener("click", function (e) { e.preventDefault(); submit(); });
   form.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
 })();
 </script>

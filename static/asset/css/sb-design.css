@@ -495,3 +495,11 @@ a.sb-card, .sb-card--hover:hover { color: inherit; }
   .sb-brand__name { font-size: .98rem; }
   .sb-nav__cta .sb-btn .bi { display: none; }
 }
+
+/* ---------- Readable text on navy (public pages) ---------- */
+.sb-section--navy :is(h1, h2, h3, h4, h5, h6, strong, b) { color: #fff; }
+.sb-section--navy a:not(.sb-btn):not(.btn) { color: var(--sb-gold); }
+.sb-cta :is(h1, h2, h3, h4, h5, h6, strong, b) { color: #fff; }
+.sb-cta a:not(.sb-btn):not(.btn) { color: var(--sb-gold); text-decoration: underline; }
+.sb-auth__aside :is(h1, h3, h4, h5, h6, strong, b) { color: #fff; }
+.sb-auth__aside a:not(.sb-btn):not(.btn):not(.sb-logo) { color: var(--sb-gold); }

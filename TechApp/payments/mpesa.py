@@ -15,11 +15,19 @@ logger = logging.getLogger(__name__)
 
 
 def normalize_phone(raw: str) -> str:
-    """0712345678 / 0112345678 / +254712345678 / 254712345678 -> 2547XXXXXXXX | 2541XXXXXXXX. '' if invalid."""
-    digits = re.sub(r"\D", "", raw or "")
-    if digits.startswith("0") and len(digits) == 10:
+    """Accepts the ways Kenyans really type a number and returns 2547XXXXXXXX / 2541XXXXXXXX ('' if invalid).
+
+    0712345678, 0712 345 678, 0112-345-678, 712345678, +254712345678, 254712345678,
+    00254712345678, +254 0712 345 678 (country code *and* the leading zero).
+    """
+    digits = re.sub(r"\D", "", str(raw or ""))
+    if digits.startswith("00"):                        # 00254... international prefix
+        digits = digits[2:]
+    if digits.startswith("2540") and len(digits) == 13:  # 254 + 0712345678
+        digits = "254" + digits[4:]
+    elif digits.startswith("0") and len(digits) == 10:   # 0712345678
         digits = "254" + digits[1:]
-    elif len(digits) == 9 and digits[0] in "71":
+    elif len(digits) == 9 and digits[0] in "71":         # 712345678
         digits = "254" + digits
     return digits if re.fullmatch(r"254[17]\d{8}", digits) else ""
 
@@ -58,7 +66,7 @@ class MpesaProvider(PaymentProvider):
             "PartyA": phone,
             "PartyB": pw["business_shortcode"],
             "PhoneNumber": phone,
-            "CallBackURL": f"{settings.SITE_URL}/mpesa/callback/?ref={payment.reference}",
+            "CallBackURL": f"{settings.SITE_URL}/pay/cb/",
             "AccountReference": (payment.reference)[:12],
             "TransactionDesc": f"{course.title}"[:13] or "Course fee",
         }
@@ -83,14 +91,20 @@ class MpesaProvider(PaymentProvider):
         if checkout_id and code == "0":
             return InitResult(True, "Check your phone and enter your M-Pesa PIN.", provider_reference=checkout_id,
                               pending=True, raw={"MerchantRequestID": data.get("MerchantRequestID")})
-        text = (data.get("errorMessage") or data.get("ResponseDescription") or "").lower()
+        text = (data.get("errorMessage") or data.get("ResponseDescription") or data.get("CustomerMessage") or "").lower()
         logger.warning("STK push rejected: %s", data)
         if "insufficient" in text:
             msg = "Insufficient balance in your M-Pesa account."
-        elif "invalid" in text:
-            msg = "That phone number or amount was not accepted."
+        elif "callback" in text:
+            msg = "M-Pesa could not reach our payment confirmation address. Please contact support."
+        elif "phone" in text or "msisdn" in text or "party" in text:
+            msg = "That phone number was not accepted. Use a Safaricom number such as 0712 345 678."
+        elif "amount" in text:
+            msg = "M-Pesa did not accept the course amount. Please contact support."
+        elif "access token" in text or "authenticat" in text or "credentials" in text:
+            msg = "M-Pesa is unavailable right now. Please try again shortly or use another method."
         else:
-            msg = "M-Pesa could not start the payment. Please try again."
+            msg = "M-Pesa could not start the payment. Please check your number and try again."
         return InitResult(False, msg, raw=data)
 
     def verify(self, payment):

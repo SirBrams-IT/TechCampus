@@ -1,0 +1,22 @@
+[1mdiff --git a/templates/login.html b/templates/login.html[m
+[1mindex 2588c3e3..d34a2d18 100644[m
+[1m--- a/templates/login.html[m
+[1m+++ b/templates/login.html[m
+[36m@@ -40,7 +40,7 @@[m
+         </div>[m
+         <div class="d-flex justify-content-end mb-4"><a href="{% url 'reset-request' %}" class="small fw-semibold">Forgot password?</a></div>[m
+ [m
+[31m-        <button type="button" class="sb-btn sb-btn--primary sb-btn--lg sb-btn--block" id="normalLoginBtn">Log in</button>[m
+[32m+[m[32m        <button type="submit" class="sb-btn sb-btn--primary sb-btn--lg sb-btn--block" id="normalLoginBtn">Log in</button>[m
+       </form>[m
+     </div>[m
+   </div>[m
+[36m@@ -66,7 +66,7 @@[m [mdocument.addEventListener("DOMContentLoaded", function () {[m
+   var form = document.getElementById("loginForm"), btn = document.getElementById("normalLoginBtn");[m
+   function submit() {[m
+     if (!form.checkValidity()) { form.reportValidity(); return; }[m
+[31m-    document.getElementById("topSlideBarContainer").style.display = "block";[m
+[32m+[m[32m    var bar=document.getElementById("topSlideBarContainer"); if(bar) bar.style.display="block";[m
+     btn.classList.add("is-loading"); form.submit();[m
+   }[m
+   btn.addEventListener("click", submit);[m

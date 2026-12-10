@@ -287,16 +287,24 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 
+# Inline <script nonce="{{ request.csp_nonce }}"> blocks (login redirect, checkout, profile pages...)
+# only run when the nonce is part of script-src.
+try:
+    from csp.constants import NONCE as CSP_NONCE   # django-csp >= 4.0
+except ImportError:                                  # pragma: no cover
+    CSP_NONCE = "<CSP_NONCE_SENTINEL>"
+
 CONTENT_SECURITY_POLICY = {
     'DIRECTIVES': {
         'default-src': ("'self'",),
-        'script-src': ("'self'",),
+        'script-src': ("'self'", CSP_NONCE),
         'object-src': ("'none'",),
         'style-src': ("'self'", "'unsafe-inline'", 'https:'),
         'img-src': ("'self'", 'data:', 'https:'),
         'font-src': ("'self'", 'https:', 'data:'),
         'connect-src': ("'self'", 'https:'),
         'frame-ancestors': ("'self'",),
+        'frame-src': ("'self'", 'https://www.youtube.com', 'https://youtube.com', 'https://youtube-nocookie.com'),
         'base-uri': ("'self'",),
         'form-action': ("'self'",),
     }

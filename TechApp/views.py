@@ -358,46 +358,50 @@ def register(request):
     return render(request, "register.html", context)
 
 # ---------- Unified Manual Login ----------
+def _dashboard_url_for(user):
+    """Where each role lands right after signing in."""
+    if user.is_superuser:
+        return reverse("admin:index")
+    if getattr(user, "role", "") in ("mentor", "admin"):
+        return reverse("admin_dashboard")      # mentors and admins share the dashboard
+    return reverse("student_dashboard")
+
+
 def login(request):
     if request.method == "POST":
-        identifier = request.POST.get("username")  # username OR email
-        password = request.POST.get("password")
+        identifier = (request.POST.get("username") or "").strip()  # username OR email
+        password = request.POST.get("password") or ""
 
-        # Try to find user by username
-        user = User.objects.filter(username=identifier).first()
-        if not user:
-            # Try to find user by email
-            user = User.objects.filter(email=identifier).first()
+        user = User.objects.filter(username=identifier).first() or User.objects.filter(email__iexact=identifier).first()
 
-        # User not found
         if not user:
             messages.error(request, "❌ User with this username/email does not exist.")
             return redirect("login")
 
-        # Check password
         if not check_password(password, user.password):
             messages.error(request, "❌ Incorrect password.")
             return redirect("login")
 
-        # Log in the user
-        auth_login(request, user)
+        # An inactive account would be logged out again on the very next request,
+        # which looks like "login worked but nothing happened".
+        if not user.is_active:
+            messages.error(request, "❌ This account is inactive. Please contact support.")
+            return redirect("login")
 
-        # Determine redirect URL based on role
-        if user.is_superuser:
-            redirect_url = reverse("admin:index")  # superuser admin panel
-            messages.success(request, f"✅ Welcome {user.username}! Redirecting to Admin Panel...")
-        elif user.role == "mentor":
-            redirect_url = reverse("admin_dashboard")  # mentor shares admin dashboard
-            messages.success(request, f"✅ Welcome {user.username}! Redirecting to Mentor Dashboard...")
-        else:
-            redirect_url = reverse("student_dashboard")  # student dashboard
-            messages.success(request, f"✅ Welcome {user.username}! Redirecting to Student Dashboard...")
+        auth_login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, f"✅ Welcome {user.name or user.username}!")
 
-        # Render login page with JS auto-redirect
-        return render(request, "login.html", {"redirect_url": redirect_url})
+        # Honour ?next= when it points back to this site, otherwise use the role's dashboard.
+        from django.utils.http import url_has_allowed_host_and_scheme
+        nxt = request.POST.get("next") or request.GET.get("next") or ""
+        if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            return redirect(nxt)
+
+        # Server-side redirect: works even when scripts are blocked or slow to load.
+        return redirect(_dashboard_url_for(user))
 
     # GET request
-    return render(request, "login.html")
+    return render(request, "login.html", {"next": request.GET.get("next", "")})
 
 
 # ---------- Post-login Role Redirect (manual + Google) ----------
@@ -409,7 +413,7 @@ def post_login_redirect(request):
         messages.success(request, f"Welcome {user.username}! Redirecting to  Admin Panel...")
         return redirect("/admin/")
 
-    elif user.role == "mentor":
+    elif user.role in ("mentor", "admin"):
         messages.success(request, f"Welcome {user.username}! Redirecting to Mentor Dashboard...")
         return redirect("admin_dashboard")  # ✅ mentors share admin_dashboard
 
@@ -492,7 +496,7 @@ def student_dashboard(request):
 @login_required
 def admin_dashboard(request):
     # ✅ Allow only superuser or mentor (if mentors share admin dashboard)
-    if not (request.user.is_superuser or request.user.role == "mentor"):
+    if not (request.user.is_superuser or request.user.role in ("mentor", "admin")):
         messages.error(request, "Access denied! You are not an admin or mentor.")
         return redirect("login")
 
@@ -1075,7 +1079,7 @@ def updates(request, id):
 # delete student
 def delete_member(request, id):
      # ✅ Ensure only superuser or mentor can delete
-    if not (request.user.is_superuser or request.user.role == "mentor"):
+    if not (request.user.is_superuser or request.user.role in ("mentor", "admin")):
         messages.error(request, "Access denied! You are not allowed to delete student.")
         return redirect("registered_students")
     # ✅ Fetch only student
@@ -1839,7 +1843,7 @@ def registered_students(request):
         return redirect("login")
 
     # ✅ Allow only superuser or mentor
-    if not (request.user.is_superuser or request.user.role == "mentor"):
+    if not (request.user.is_superuser or request.user.role in ("mentor", "admin")):
         messages.error(request, "Access denied! You are not an admin or mentor.")
         return redirect("login")
 

@@ -478,3 +478,17 @@ body.ap-body { padding-top: 0 !important; display: block !important; min-height:
   }
 }
 .ap-top__brand span { white-space: normal; line-height: 1.1; max-width: 9.5em; }
+
+/* ---------- Readable text on navy (mentor + course pages) ----------
+   The global ".ap-main h1..h6 { color: ink }" rule used to win over the white text of navy
+   headers, cards and modals, leaving near-black text on navy. These rules restore white/gold. */
+.ap-main :is(.bg-primary, .bg-dark, .text-bg-primary, .text-bg-dark):not(.badge):not(.progress-bar):not(.btn) { color: #fff; }
+.ap-main :is(.bg-primary, .bg-dark, .text-bg-primary, .text-bg-dark):not(.badge):not(.progress-bar):not(.btn) :is(h1, h2, h3, h4, h5, h6, .modal-title, .card-title, p, label, strong, b, i, .fas, .fa, .bi) { color: #fff; }
+.ap-main :is(.bg-primary, .bg-dark, .text-bg-primary, .text-bg-dark):not(.badge):not(.progress-bar):not(.btn) :is(small, .small, .text-muted) { color: #dfe3ff !important; }
+.ap-main :is(.bg-primary, .bg-dark, .text-bg-primary, .text-bg-dark):not(.badge):not(.progress-bar):not(.btn) a:not(.btn) { color: var(--sb-gold); }
+.ap-main .modal-header.bg-primary .btn-close, .ap-main .modal-header.bg-dark .btn-close { filter: invert(1) grayscale(100%) brightness(200%); opacity: .9; }
+
+.ap-card--navy :is(h1, h2, h3, h4, h5, h6, strong, b, .ap-card__title) { color: #fff; }
+.ap-card--navy :is(small, .small, .text-muted) { color: #cfd3ff !important; }
+.ap-card--navy a:not(.btn):not(.sb-btn) { color: var(--sb-gold); }
+.ap-card--navy a:not(.btn):not(.sb-btn):hover { color: #fff; }

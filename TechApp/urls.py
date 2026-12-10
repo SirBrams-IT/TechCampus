@@ -23,6 +23,7 @@ urlpatterns = [
     path("payment-status/<int:user_id>/<int:course_id>/", payment_views.payment_status, name="payment_status"), #payment status
     path("check-status/<int:user_id>/<int:course_id>/<str:checkout_id>/", payment_views.check_payment_status, name="check_payment_status"),
     path("mpesa/callback/", payment_views.mpesa_callback, name="mpesa_callback"), # callback
+    path("pay/cb/", payment_views.mpesa_callback, name="stk_callback"),  # neutral URL: Safaricom rejects callback URLs containing "mpesa"
     path('My courses/<int:user_id>/', learning_views.enrolled_courses, name='mycourses'), #enrolled courses
     path("enrollment/<int:enrollment_id>/receipt/", views.enrollment_receipt, name="enrollment_receipt"), #Receipt
     path('main/', views.main, name='main-page'),
